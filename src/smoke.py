@@ -59,6 +59,8 @@ def narrow_probe(edge: str) -> int:
         "        item.click();\n"
         "        var b = d.querySelector('#dBody [data-toggle-tasks]');\n"
         "        if (b) b.click();\n"
+        "        var about = d.querySelector('#aboutBox');\n"
+        "        if (about) about.open = true;\n"
         "      }\n"
         "      var width = d.documentElement.scrollWidth;\n"
         "      out.push(id + ' scrollWidth=' + width + (width > id + 1 ? ' OVERFLOW' : ''));\n"
@@ -94,6 +96,10 @@ def narrow_probe(edge: str) -> int:
 
 
 def main() -> int:
+    # The harness report quotes page text that contains β; a legacy Windows
+    # console (cp1251) would otherwise crash on print().
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
     edge = find_edge()
     if not edge:
         print("msedge.exe not found - skipping the browser smoke test")
@@ -125,6 +131,8 @@ def main() -> int:
         "--no-first-run",
         "--no-default-browser-check",
         "--user-data-dir=" + profile,
+        # A desktop-sized window: the page is checked at the width real readers use.
+        "--window-size=1400,1200",
         "--virtual-time-budget=20000",
         "--dump-dom",
         url,

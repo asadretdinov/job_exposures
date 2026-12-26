@@ -30,7 +30,20 @@ EXPECT = {
     "groups2": 22,
     "groups4": 93,
     "no_onet": 12,
+    # GPTs-are-GPTs beta: the 2019 labelset cannot cover tasks that O*NET
+    # dropped before 2019, so ~5% of task refs legitimately stay without beta.
+    "tasks_with_beta": 18220,
+    "occupations_with_beta": 756,
 }
+
+# How the beta join resolves: exact (code, Task ID) key, the 2010 → 2019
+# crosswalk by Task ID, the exact task statement, an empty 2019 statement, or
+# nothing at all (must stay 0: every non-empty statement carries a label).
+EXPECT_BETA_JOIN = {"key": 14209, "walk": 2001, "text": 2211, "empty": 1109, "none": 0}
+
+# [text index, penetration, kind, beta] — beta is null when the task has no
+# 2019 counterpart in the labelset.
+TASK_REF_FIELDS = 4
 
 # Russian task statements that still spell a company/software name in Latin
 # letters (LEED, LAN, GPS, …).  136 was measured after the third-person pass.
@@ -121,6 +134,34 @@ def main() -> int:
     check(exposed_sorted == 0, "all AI-exposed tasks come before the unaffected ones")
     check(all(t[0].strip() and t[1].strip() for t in texts), "both languages present for every task text")
 
+    print("- theoretical potential (beta)")
+    check("Eloundou" in meta["beta_source"], "beta source recorded (Eloundou et al. 2023)")
+    for key, expected in EXPECT_BETA_JOIN.items():
+        value = meta["beta_join"][key]
+        check(value == expected, f"beta join.{key} == {value} (expected {expected})")
+    check(meta["tasks_with_beta"] == EXPECT["tasks_with_beta"],
+          f"task refs with beta == {meta['tasks_with_beta']}"
+          f" (expected {EXPECT['tasks_with_beta']})")
+    check(meta["occupations_with_beta"] == EXPECT["occupations_with_beta"],
+          "every occupation carries at least one beta")
+    check(all(len(ref) == TASK_REF_FIELDS for refs in tasks.values() for ref in refs),
+          "task refs are [text, penetration, kind, beta]")
+    check(all(ref[3] in (None, 0.0, 0.5, 1.0) for refs in tasks.values() for ref in refs),
+          "every beta is 0, 0.5, 1 or null")
+    check(all(ref[3] is not None for refs in tasks.values() for ref in refs if ref[1] > 0),
+          "every AI-exposed task carries a beta")
+    check(all(sum(o["bs"]) == sum(1 for r in tasks[code] if r[3] is not None)
+              for code, o in occs.items()),
+          "beta counts match the task list")
+    check(all(sum(o["bs"]) <= o["n"] for o in occs.values()),
+          "beta counts never exceed the task count")
+    check(sum(sum(o["bs"]) for o in occs.values()) == meta["tasks_with_beta"],
+          "beta counts add up to meta.tasks_with_beta")
+    check(all(abs(o["tb"] - (round((o["bs"][0] + 0.5 * o["bs"][1]) / sum(o["bs"]), 4)
+                             if sum(o["bs"]) else 0.0)) < 1e-9
+              for o in occs.values()),
+          "mean beta equals (b1 + 0.5·b2) / (b1 + b2 + b0)")
+
     print("- Russian text quality")
     latin = sum(1 for pair in texts if re.search(r"[A-Za-z]{2,}", pair[1]))
     upper = sum(1 for pair in texts if pair[1][:1].isupper())
@@ -183,8 +224,15 @@ def main() -> int:
         check(html.count("</html>") == 1 and html.rstrip().endswith("</html>"),
               "document ends right after </html>")
         for marker in ("data-toggle-tasks", "howtoList", "facet-sub", "facetZonesSub",
-                       "facetTagsSub", "tipExposure", "tipPercentile", "tipSignalBuilt"):
+                       "facetTagsSub", "tipExposure", "tipPercentile", "tipSignalBuilt",
+                       "quadBtns", "scatterLegend", "data-quad", "tipPotential", "tipBetaNone",
+                       "betaSel", "id=\"bmin\"", "id=\"zoneBox\"", "id=\"tagBox\"",
+                       "setAttribute('viewBox'", "axisMax", "id=\"aboutBox\"", "dAbout",
+                       "betaRatio", "dotRadius", "legend-size", "scatterSize",
+                       "dotTip", "dt-row", "data-ratio", "dotScale", "dBetaRatio"):
             check(marker in html, f"page carries the {marker} feature")
+        check("id=\"hist\"" not in html and "histLegend" not in html and "renderHist" not in html,
+              "the exposure histogram is gone from the page")
         size = os.path.getsize(OUTPUT) / 1e6
         check(size < 7.0, f"index.html is {size:.2f} MB (< 7 MB)")
 

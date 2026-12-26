@@ -13,6 +13,8 @@ Note on the two taxonomies used here:
 
 from __future__ import annotations
 
+import collections
+import csv
 import io
 import os
 import re
@@ -27,6 +29,7 @@ ONET_ZIP_URL = "https://www.onetcenter.org/dl_files/database/db_30_2_text.zip"
 WALK_URL = "https://www.onetcenter.org/taxonomy/2019/walk.html"
 STRUCTURE_URL = "https://www.onetcenter.org/taxonomy/2019/structure.html"
 CLUSTERS_URL = "https://www.mynextmove.org/find/clusters"
+LABELSET_URL = "https://raw.githubusercontent.com/openai/GPTs-are-GPTs/main/data/full_labelset.tsv"
 
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -177,6 +180,52 @@ def load_content_model() -> dict[str, str]:
         if len(row) > max(element_at, desc_at):
             out.setdefault(row[element_at].strip(), row[desc_at].strip())
     return out
+
+
+# --------------------------------------------------------------------------
+# Eloundou et al. 2023, "GPTs are GPTs" — theoretical task-level capability (beta)
+# --------------------------------------------------------------------------
+
+def task_id(raw: str) -> str:
+    """Normalise an O*NET Task ID: the labelset writes ``8823.0``, O*NET ``8823``."""
+    text = (raw or "").strip()
+    try:
+        return str(int(float(text)))
+    except ValueError:
+        return text
+
+
+def load_task_beta() -> tuple[dict[tuple[str, str], float], dict[str, list[float]]]:
+    """Task-level theoretical capability ratings from the GPTs-are-GPTs labelset.
+
+    ``beta`` is the paper's exposure rating for one O*NET task: 1.0 when GPT-4
+    alone could cut the time in half, 0.5 when it needs complementary software,
+    0.0 when neither works.  Codes are O*NET-SOC 2019, so callers resolve them
+    through the 2010 → 2019 crosswalk or fall back to the exact task statement.
+
+    Returns ``({(code, task_id): beta}, {task_text: [beta, ...]})``.  The file
+    starts with a UTF-8 BOM that would otherwise glue itself to the first column
+    name, so the text is stripped before parsing.
+    """
+    raw = cached_text("gpts_labelset.tsv", LABELSET_URL).lstrip("\ufeff")
+    by_key: dict[tuple[str, str], float] = {}
+    by_text: dict[str, list[float]] = collections.defaultdict(list)
+    for row in csv.DictReader(io.StringIO(raw), delimiter="\t"):
+        value = (row.get("beta") or "").strip()
+        if not value:
+            continue
+        try:
+            beta = float(value)
+        except ValueError:
+            continue
+        code = (row.get("O*NET-SOC Code") or "").strip()
+        identifier = task_id(row.get("Task ID") or "")
+        text = (row.get("Task") or "").strip()
+        if code and identifier:
+            by_key[(code, identifier)] = beta
+        if text:
+            by_text[text].append(beta)
+    return by_key, dict(by_text)
 
 
 # --------------------------------------------------------------------------

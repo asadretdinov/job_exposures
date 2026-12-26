@@ -86,6 +86,59 @@ def load_penetration() -> dict[str, float]:
     return out
 
 
+BETA_SOURCE = "Eloundou et al. 2023, “GPTs are GPTs” (full_labelset.tsv)"
+
+
+def resolve_beta(
+    code: str,
+    identifier: str,
+    text: str,
+    by_key: dict[tuple[str, str], float],
+    by_text: dict[str, list[float]],
+    walk: dict[str, list[str]],
+) -> float | None:
+    """Find a task's beta: exact key, then the 2019 successor, then its wording.
+
+    The labelset speaks O*NET-SOC 2019 while ``task_matches.csv`` is 2010, so a
+    third of the rows only meet through the crosswalk; the few remaining ones
+    share the exact O*NET task statement and are matched on that.
+    """
+    if (code, identifier) in by_key:
+        return by_key[(code, identifier)]
+    for successor in walk.get(code, []):
+        if (successor, identifier) in by_key:
+            return by_key[(successor, identifier)]
+    values = by_text.get(text) or []
+    return max(values) if values else None
+
+
+def beta_join_report(
+    matches: dict[str, list[dict[str, str]]],
+    walk: dict[str, list[str]],
+    by_key: dict[tuple[str, str], float],
+    by_text: dict[str, list[float]],
+) -> dict[str, int]:
+    """Count how every task row finds its beta (for the build report and checks)."""
+    counts = {"key": 0, "walk": 0, "text": 0, "empty": 0, "none": 0}
+    for rows in matches.values():
+        for row in rows:
+            text = row["task_27_2"].strip()
+            if not text:
+                counts["empty"] += 1
+                continue
+            code = row["onetsoc_code_20_1"].strip()
+            identifier = sources.task_id(row["task_id_20_1"])
+            if (code, identifier) in by_key:
+                counts["key"] += 1
+            elif any((successor, identifier) in by_key for successor in walk.get(code, [])):
+                counts["walk"] += 1
+            elif by_text.get(text):
+                counts["text"] += 1
+            else:
+                counts["none"] += 1
+    return counts
+
+
 # --------------------------------------------------------------------------
 # joins
 # --------------------------------------------------------------------------
@@ -140,6 +193,9 @@ def build_occs(
     direct: dict[str, list[dict[str, str]]],
     bridged: dict[str, list[dict[str, str]]],
     penetration: dict[str, float],
+    beta_key: dict[tuple[str, str], float],
+    beta_text: dict[str, list[float]],
+    walk: dict[str, list[str]],
     wa_im: dict[str, dict[str, float]],
     wa_lv: dict[str, dict[str, float]],
     wc_cx: dict[str, dict[str, float]],
@@ -147,10 +203,10 @@ def build_occs(
     wc_index: dict[str, int],
     scores: dict[str, dict[str, float]],
     signal_ids: list[str],
-) -> tuple[dict[str, dict[str, object]], dict[str, list[list[float]]], list[str]]:
+) -> tuple[dict[str, dict[str, object]], dict[str, list[list[object]]], list[str]]:
     """Build the per-occupation records, the task lists and the text table."""
     occs: dict[str, dict[str, object]] = {}
-    tasks: dict[str, list[list[float]]] = {}
+    tasks: dict[str, list[list[object]]] = {}
     texts: list[str] = []
     text_index: dict[str, int] = {}
 
@@ -158,7 +214,7 @@ def build_occs(
         rows = direct.get(code) or bridged.get(code, [])
         via_crosswalk = 0 if direct.get(code) else 1
 
-        refs: dict[int, list[float]] = {}
+        refs: dict[int, list[object]] = {}
         for row in rows:
             text = row["task_20_1"].strip()
             if not text:
@@ -167,15 +223,26 @@ def build_occs(
                 text_index[text] = len(texts)
                 texts.append(text)
             position = text_index[text]
+            wording = row["task_27_2"].strip()
             value = penetration.get(row["task_27_2"], 0.0)
-            kind = 1 if row["onetsoc_code_20_1"].strip()[:7] == code else 0
+            legacy = row["onetsoc_code_20_1"].strip()
+            kind = 1 if legacy[:7] == code else 0
+            beta = resolve_beta(legacy, sources.task_id(row["task_id_20_1"]),
+                                wording, beta_key, beta_text, walk)
             previous = refs.get(position)
-            if previous is None or value > previous[1]:
-                refs[position] = [position, round(value, 4), kind]
+            if previous is None:
+                refs[position] = [position, round(value, 4), kind, beta]
+            else:
+                if value > previous[1]:
+                    previous[1] = round(value, 4)
+                    previous[2] = kind
+                if beta is not None and (previous[3] is None or beta > previous[3]):
+                    previous[3] = beta
         ordered = sorted(refs.values(), key=lambda item: (-item[1], item[0]))
         tasks[code] = ordered
 
         pens = [item[1] for item in ordered if item[1] > 0]
+        betas = [item[3] for item in ordered if item[3] is not None]
         occ_scores = scores.get(code, {})
         # The percentile is stored as a whole number.  Truncating (instead of
         # rounding) keeps "q >= 70" exactly equivalent to the top-30% rule.
@@ -192,6 +259,12 @@ def build_occs(
             "k": len(pens),
             "mp": round(max(pens), 4) if pens else 0.0,
             "ap": round(sum(pens) / len(pens), 4) if pens else 0.0,
+            # Theoretical potential: mean GPTs-are-GPTs beta over the tasks that
+            # carry one, plus the counts behind it (beta = 1 / 0.5 / 0).
+            "tb": round(sum(betas) / len(betas), 4) if betas else 0.0,
+            "bs": [sum(1 for b in betas if round(b, 1) == 1.0),
+                   sum(1 for b in betas if round(b, 1) == 0.5),
+                   sum(1 for b in betas if round(b, 1) == 0.0)],
             "s": via_crosswalk,
             "g": [sid for i, sid in enumerate(signal_ids) if quantiles and quantiles[i] >= cutoff],
             "q": quantiles,
@@ -242,6 +315,10 @@ def build_dataset() -> dict[str, object]:
 
     print("- reading O*NET tables, crosswalk, group titles, cluster pages")
     walk = sources.walk_map()
+    print("- reading the GPTs-are-GPTs task labelset (beta)")
+    beta_key, beta_text = sources.load_task_beta()
+    beta_join = beta_join_report(matches, walk, beta_key, beta_text)
+    print("  beta join: " + ", ".join(f"{key} {value}" for key, value in beta_join.items()))
     major_titles, minor_titles = sources.structure_titles()
     zones = sources.load_job_zones()
     wa_table = sources.load_work_activities()
@@ -284,6 +361,7 @@ def build_dataset() -> dict[str, object]:
     print("- joining tasks and building occupations")
     occs, tasks, texts = build_occs(
         codes, exposure, zones, cluster_of, direct, bridged, penetration,
+        beta_key, beta_text, walk,
         wa_im, wa_lv, wc_cx, wa_index, wc_index, scores, signal_ids,
     )
     group2 = group_aggregates(codes, occs, major_titles, 2)
@@ -321,14 +399,14 @@ def build_dataset() -> dict[str, object]:
     return assemble(
         codes, occs, tasks, texts, ru_tasks, scored, zones, clusters, group2, group4,
         wa_ids, wc_ids, wa_names, wc_names, matches, walk, exposure,
-        sources.load_content_model(),
+        sources.load_content_model(), beta_join,
     )
 
 
 def assemble(
     codes: list[str],
     occs: dict[str, dict[str, object]],
-    tasks: dict[str, list[list[float]]],
+    tasks: dict[str, list[list[object]]],
     texts: list[str],
     ru_tasks: dict[str, str],
     scored: dict[str, object],
@@ -344,6 +422,7 @@ def assemble(
     walk: dict[str, list[str]],
     exposure: dict[str, dict[str, object]],
     content_model: dict[str, str],
+    beta_join: dict[str, int],
 ) -> dict[str, object]:
     """Put the final JSON structure together."""
     exposures = [float(exposure[code]["exposure"]) for code in codes]
@@ -386,6 +465,14 @@ def assemble(
             "task_texts_exposed": len(exposed_texts),
             "dropped_legacy_codes": len(dropped_codes),
             "dropped_legacy_rows": dropped_rows,
+            "beta_source": BETA_SOURCE,
+            "beta_join": beta_join,
+            "tasks_with_beta": sum(
+                1 for refs in tasks.values() for ref in refs if ref[3] is not None
+            ),
+            "occupations_with_beta": sum(
+                1 for record in occs.values() if sum(record["bs"]) > 0
+            ),
         },
         "signals": [
             {
@@ -442,6 +529,9 @@ def report(dataset: dict[str, object]) -> None:
     print(f"  task refs {meta['task_refs']} | unique texts {meta['task_texts']}"
           f" | AI-exposed refs {meta['task_refs_exposed']} ({meta['task_texts_exposed']} texts)")
     print(f"  dropped legacy codes {meta['dropped_legacy_codes']} ({meta['dropped_legacy_rows']} rows)")
+    print(f"  beta: {meta['tasks_with_beta']} of {meta['task_refs']} task refs"
+          f" | occupations with beta {meta['occupations_with_beta']}")
+    print("  beta join " + ", ".join(f"{key} {value}" for key, value in meta["beta_join"].items()))
     print(f"  exposure range {meta['exposure_min']} - {meta['exposure_max']}")
     for signal in dataset["signals"]:
         top = sorted(

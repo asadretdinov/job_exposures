@@ -72,9 +72,44 @@ details[open]>summary.h::before{content:"-"}
 .chip.ghost{background:none;border-style:dashed;color:var(--muted)}
 .summary{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;margin:0 0 12px;font-size:13px;color:var(--muted)}
 .summary b{color:var(--ink);font-size:15.5px;font-variant-numeric:tabular-nums}
-.hist{display:flex;gap:2px;align-items:flex-end;height:42px;margin:0 0 14px;max-width:520px}
-.hist i{flex:1;background:linear-gradient(180deg,#f0a227,#df5b2a);border-radius:3px 3px 0 0;min-height:1px;opacity:.9}
-.hist-legend{font-size:11.5px;color:var(--muted);margin:-10px 0 14px}
+.scatter{max-width:1060px;margin:0 auto 18px;position:relative}
+.scatter-head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 10px}
+.scatter-head h3{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700}
+.qbtns{display:flex;flex-wrap:wrap;gap:6px}
+.qbtn{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:4px 10px;font-size:12px;
+  color:var(--muted);cursor:pointer;display:inline-flex;gap:6px;align-items:center;line-height:1.3;max-width:100%;text-align:left}
+.qbtn:hover{border-color:var(--accent);color:var(--accent-ink)}
+.qbtn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.qbtn b{font-size:11px;font-variant-numeric:tabular-nums;font-weight:600;opacity:.75}
+.scatter svg{display:block;width:100%;height:auto;margin:0 auto;touch-action:none;user-select:none}
+.scatter .plot{fill:var(--bg);stroke:var(--line)}
+.scatter .axis{stroke:var(--line);stroke-width:1.5}
+.scatter .cut{stroke:var(--muted);stroke-width:1.4;stroke-dasharray:5 5;opacity:.55}
+.scatter .tick{stroke:var(--line);stroke-width:1.5}
+.scatter .tlabel{font-size:14px;fill:var(--muted);font-variant-numeric:tabular-nums}
+.scatter .atitle{font-size:15px;fill:var(--muted);font-weight:600}
+.scatter .qlabel{font-size:13px;fill:var(--muted);font-weight:700;letter-spacing:.03em;
+  paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+.scatter circle[data-code]{cursor:pointer;stroke:var(--panel);stroke-width:.9}
+.scatter circle[data-code]:hover{stroke:var(--ink);stroke-width:2}
+.scatter .brush{fill:rgba(31,111,235,.14);stroke:var(--accent);stroke-width:1.6;stroke-dasharray:5 4;pointer-events:none}
+.scatter-note{font-size:12px;color:var(--muted);margin:8px 0 0;max-width:110ch;line-height:1.45}
+.scatter-legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:11.5px;color:var(--muted)}
+.legend-title{font-weight:600}
+.legend-item{display:inline-flex;align-items:center;gap:5px}
+.legend-item i{width:9px;height:9px;border-radius:999px;flex:none}
+/* Hover card for a dot: one line per number, so name, exposure, mean β and the
+   best task can be read without parsing a sentence. */
+.dot-tip{position:absolute;z-index:6;pointer-events:none;min-width:170px;max-width:270px;
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 11px;
+  box-shadow:0 10px 26px rgba(15,23,42,.18);font-size:12px;line-height:1.5;color:var(--ink)}
+.dot-tip[hidden]{display:none}
+.dot-tip .dt-name{font-weight:650;font-size:12.5px;line-height:1.35;margin:0 0 5px}
+.dot-tip .dt-row{display:flex;align-items:baseline;justify-content:space-between;gap:14px}
+.dot-tip .dt-row span{color:var(--muted)}
+.dot-tip .dt-row b{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dot-tip .dt-cluster{display:flex;align-items:center;gap:6px;margin-top:5px;color:var(--muted)}
+.dot-tip .dt-cluster i{width:8px;height:8px;border-radius:999px;flex:none}
 .list{display:grid;gap:6px}
 .item{display:grid;grid-template-columns:minmax(0,1fr) 200px 104px;gap:16px;align-items:center;
   width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:11px;
@@ -92,8 +127,11 @@ details[open]>summary.h::before{content:"-"}
 .bar{display:block;height:7px;border-radius:999px;background:var(--chip);overflow:hidden}
 .bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#f0a227,#df5b2a)}
 .bar.blue>i{background:linear-gradient(90deg,#4f9bff,#1f6feb)}
-.exp{display:grid;gap:4px}
-.exp .n{font-size:13.5px;font-weight:650;font-variant-numeric:tabular-nums}
+.bar.grey>i{background:linear-gradient(90deg,#9aa7b4,#5c6875)}
+.exp{display:grid;gap:5px}
+.exp .line{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;align-items:center}
+.exp .n{font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;text-align:right}
+.exp .n.dim{font-weight:600;color:var(--muted)}
 .item-meta{font-size:12px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
 .item-meta b{display:block;font-size:13.5px;color:var(--ink)}
 .empty{padding:34px 18px;text-align:center;color:var(--muted)}
@@ -113,6 +151,9 @@ details[open]>summary.h::before{content:"-"}
 .xbtn{margin-left:auto;flex:none;border:1px solid var(--line);background:var(--bg);border-radius:9px;
   width:34px;height:34px;cursor:pointer;font-size:16px;line-height:1;padding:0}
 .block>h3{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:9px}
+/* The occupation description is folded under a "+" below the task list. */
+.about{display:grid;gap:18px;border-top:1px solid var(--line);padding-top:16px}
+.about>summary.h{margin:0}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px}
 .kpi{background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:10px 12px}
 .kpi .n{font-size:19px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.2}
@@ -124,6 +165,15 @@ table.tasks{width:100%;border-collapse:collapse}
 table.tasks td{padding:9px 8px 9px 0;border-bottom:1px solid var(--line);vertical-align:top;font-size:13.5px}
 table.tasks tr:last-child td{border-bottom:0}
 table.tasks td.pen{width:118px;white-space:nowrap}
+table.tasks td.bcol{width:58px;white-space:nowrap;text-align:right}
+table.tasks th{padding:0 8px 6px 0;text-align:left;font-size:10.5px;font-weight:600;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--line);vertical-align:bottom}
+table.tasks th.pen{width:118px;white-space:nowrap}
+table.tasks th.bcol{width:58px;white-space:nowrap;text-align:right;cursor:help}
+.beta{display:inline-block;border-radius:999px;padding:1px 7px;font-size:11.5px;background:var(--chip);
+  color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.beta.hi{background:#fdf0d5;color:#8a4b08;font-weight:600}
+@media (prefers-color-scheme:dark){.beta.hi{background:#33240d;color:#f0c07a}}
 table.tasks .note{display:block;font-size:11.5px;color:var(--muted);margin-top:3px}
 .pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;background:var(--chip);color:var(--muted)}
 .pill.warn{background:#fdf0d5;color:#8a4b08}
@@ -142,6 +192,8 @@ footer{color:var(--muted);font-size:12.5px;line-height:1.6;padding:26px 0 0;bord
   .wrap{padding:0 14px 48px}
   .item{grid-template-columns:minmax(0,1fr) 104px;gap:12px}
   .item-meta{display:none}
+  .exp .line{grid-template-columns:44px minmax(0,1fr);gap:6px}
+  .exp .n{font-size:12px}
   .topbar{padding:12px 14px}
   .controls{padding:14px}
 }
@@ -157,6 +209,22 @@ footer{color:var(--muted);font-size:12.5px;line-height:1.6;padding:26px 0 0;bord
   .range{flex-wrap:wrap;gap:6px}
   .range input[type=range]{flex:1 1 100%}
   .item{grid-template-columns:minmax(0,1fr) 88px}
+}
+/* The chart is one SVG with a fixed viewBox, so text shrinks with it: on small
+   screens the labels are scaled up in user units to stay readable.  Dot radii
+   are not set here — a fixed r would flatten the size encoding — they are
+   multiplied in dotScale() when the chart is drawn. */
+@media (max-width:620px){
+  .scatter .tlabel{font-size:22px}
+  .scatter .atitle{font-size:24px}
+  .scatter .qlabel{font-size:20px;stroke-width:6px}
+  .scatter circle[data-code]{stroke-width:1.4}
+}
+@media (max-width:380px){
+  .scatter .tlabel{font-size:30px}
+  .scatter .atitle{font-size:32px}
+  .scatter .qlabel{font-size:26px;stroke-width:8px}
+  .scatter circle[data-code]{stroke-width:1.8}
 }
 </style>
 </head>
@@ -188,6 +256,7 @@ footer{color:var(--muted);font-size:12.5px;line-height:1.6;padding:26px 0 0;bord
           <option value="exposure-desc" data-i18n="sortExpDesc">Exposure: high to low</option>
           <option value="exposure-asc" data-i18n="sortExpAsc">Exposure: low to high</option>
           <option value="maxpen-desc" data-i18n="sortMaxPen">Max task penetration: high to low</option>
+          <option value="beta-desc" data-i18n="sortBeta">Theoretical potential (β): high to low</option>
           <option value="tasks-desc" data-i18n="sortTasks">Number of AI-exposed tasks</option>
           <option value="title-asc" data-i18n="sortTitle">Title A→Z</option>
           <option value="code-asc" data-i18n="sortCode">SOC code</option>
@@ -202,21 +271,27 @@ footer{color:var(--muted);font-size:12.5px;line-height:1.6;padding:26px 0 0;bord
           <output id="erange">0% – 75%</output>
         </span>
       </label>
+      <label class="field"><span data-i18n="betaRange">Theoretical potential (β)</span>
+        <span class="range">
+          <input id="bmin" type="range" min="0" max="1" step="0.05" value="0">
+          <output id="brange">β ≥ 0.00</output>
+        </span>
+      </label>
       <div class="presets" id="presets"></div>
       <label class="check"><input id="onlyTasks" type="checkbox"><span data-i18n="onlyTasks">Only occupations with AI-exposed tasks</span></label>
       <button type="button" class="xbtn" id="reset" data-i18n-title="resetTip">↺</button>
     </div>
     <div class="facets">
-      <div class="facet">
-        <h3 data-i18n="facetZones">Job zone (O*NET preparation level)</h3>
+      <details class="facet" id="zoneBox">
+        <summary class="h"><span data-i18n="facetZones">Job zone (O*NET preparation level)</span></summary>
         <p class="facet-sub" data-i18n="facetZonesSub">O*NET Job Zone is the preparation a job needs: 1 — little or none, 3 — vocational school or an associate degree, 5 — graduate school. O*NET 30.2 merges zones 1 and 2, so no occupation here sits in zone 1. Hover a chip for details.</p>
         <div class="chips" id="zoneChips"></div>
-      </div>
-      <div class="facet">
-        <h3><span data-i18n="facetTags">Work profile tags</span> <span class="tag" id="tagMode" role="button" tabindex="0"></span></h3>
+      </details>
+      <details class="facet" id="tagBox">
+        <summary class="h"><span data-i18n="facetTags">Work profile tags</span><span class="tag" id="tagMode" role="button" tabindex="0"></span></summary>
         <p class="facet-sub" data-i18n="facetTagsSub">A tag is on when the occupation ranks in the top 30% on that scale (percentile p70 or higher). Hover a tag to see what it means and which O*NET ratings build it.</p>
         <div class="chips" id="tagChips"></div>
-      </div>
+      </details>
       <details class="facet" id="clusterBox">
         <summary class="h"><span data-i18n="facetClusters">Career clusters (My Next Move, 2024)</span></summary>
         <div class="chips" id="clusterChips"></div>
@@ -230,8 +305,17 @@ footer{color:var(--muted);font-size:12.5px;line-height:1.6;padding:26px 0 0;bord
 
   <main>
     <div class="summary" id="summary"></div>
-    <div class="hist" id="hist" aria-hidden="true"></div>
-    <div class="hist-legend" id="histLegend"></div>
+    <section class="scatter" id="scatterBox">
+      <div class="scatter-head">
+        <h3 data-i18n="scatterTitle">Potential vs reality</h3>
+        <div class="qbtns" id="quadBtns" role="group"></div>
+        <button type="button" class="qbtn" id="scatterReset" data-i18n="scatterReset" hidden></button>
+      </div>
+      <svg id="scatter" role="img" aria-label=""></svg>
+      <p class="scatter-note" id="scatterNote"></p>
+      <div class="scatter-legend" id="scatterLegend"></div>
+      <div class="dot-tip" id="dotTip" role="tooltip" hidden></div>
+    </section>
     <div class="list" id="list"></div>
     <button type="button" class="more" id="more" hidden></button>
     <footer id="foot"></footer>
@@ -274,7 +358,9 @@ var I18N = {
     sortExpDesc: 'Exposure: high to low', sortExpAsc: 'Exposure: low to high',
     sortMaxPen: 'Max task penetration', sortTasks: 'AI-exposed tasks count',
     sortTitle: 'Title A→Z', sortCode: 'SOC code',
+    sortBeta: 'Theoretical potential (β): high to low',
     exposureRange: 'Exposure range',
+    betaRange: 'Theoretical potential (β)',
     onlyTasks: 'Only occupations with AI-exposed tasks',
     resetTip: 'Reset filters',
     facetZones: 'Job zone (O*NET preparation level)',
@@ -284,13 +370,15 @@ var I18N = {
     facetClusters: 'Career clusters (My Next Move, 2024)',
     howto: 'How to read the numbers',
     howtoItems: [
-      '<b>AI exposure</b> — Anthropic\'s observed measure (0–75%): how much of this occupation\'s work AI already performs. The higher it is, the more of the job AI really takes over.',
-      '<b>Task penetration</b> (0–100%) — the share of a task\'s detail where AI gives a measurable speedup or quality gain. 0% means AI barely affects the task; 100% means AI covers all of it.',
+      '<b>AI exposure</b> — the share of an occupation\'s working time that AI touches, measured by Anthropic from Claude logs (0–75%). It is the mean task penetration across all of the occupation\'s tasks, weighted by the time each task takes, and it counts both full automation and assistant-style work.',
+      '<b>Task penetration</b> (0–100%) — how actively a task shows up in real work requests to Claude. 0% means no meaningful stream of requests (the privacy-threshold cut-off included); 100% is the widest coverage a task gets.',
+      '<b>Theoretical potential (β)</b> — Eloundou et al. (2023, “GPTs are GPTs”) rated every O*NET task for a 2023 GPT-4: β = 1 means the model alone could halve the time, 0.5 means it needs complementary tools, 0 means neither works. The occupation value is the mean β of its tasks. It is a three-value grade from one model generation, so the gap against AI exposure is a hint.',
       '<b>AI-exposed tasks</b> — tasks with penetration above 0. The card lists every O*NET task of the occupation: exposed ones first, the unaffected 0% ones in grey behind a button.',
       '<b>Job zone</b> — the O*NET scale of how much training a job needs: 1 (little or none) to 5 (extensive, usually a graduate degree).',
       '<b>Work profile tags</b> — ten scales built from O*NET Work Activities and Work Context ratings. “pNN” is a percentile among the {m} occupations that have O*NET data: p85 means higher than 85% of them. A tag switches on at p70.',
       '<b>Top work activities</b> (importance 1–5) and <b>work context</b> (rating 1–5) are the O*NET elements this occupation scores highest on. Hover a line for its O*NET definition.',
       '<b>Career clusters</b> come from My Next Move (2024). “via crosswalk” marks occupations whose tasks come from a predecessor 2010 occupation through the official O*NET-SOC 2010 → 2019 crosswalk.',
+      '<b>Dot size — how unevenly AI takes over an occupation\'s tasks</b>: the highest task β divided by the occupation\'s mean β. Rule of thumb: 1× — the tasks are equal and AI takes them evenly; 2–3× — the best task is a couple of times higher than the rest; 10× and more — nearly everything sits at zero while one or two tasks stand out. Logarithmic scale, capped at 10×; the 48 occupations with β = 0 have no ratio and keep the smallest radius. The exact number is in the hover card on the dot.',
     ],
     tagAny: 'match any', tagAll: 'match all',
     presetAll: 'all', preset10: '≥10%', preset20: '≥20%', preset30: '≥30%', preset40: '≥40%',
@@ -306,22 +394,55 @@ var I18N = {
     tipStatMean: 'Mean AI exposure of the filtered occupations.',
     tipStatMedian: 'Median AI exposure of the filtered occupations.',
     tipStatMax: 'Highest AI exposure among the filtered occupations.',
-    tipHistBar: '{from}–{to}% exposure: {n} occupations',
+    betaSel: 'β {lo}–{hi}',
+    tipPotential: "Theoretical potential β: the mean GPTs-are-GPTs rating of this occupation's tasks (1 = a 2023 GPT-4 could do it alone, 0.5 = only with tools, 0 = neither).",
+    tipBeta: 'Theoretical potential β (Eloundou et al. 2023, “GPTs are GPTs”): 1 = GPT-4 alone could halve the time on this task, 0.5 = only with complementary software, 0 = neither works. A rough three-value grade from 2023.',
+    tipBetaNone: 'This task has no counterpart in O*NET-SOC 2019, so the GPTs-are-GPTs labelset does not rate it.',
+    scatterTitle: 'Potential vs reality',
+    scatterReset: 'Clear selection',
+    scatterAria: 'Scatter plot of {n} occupations: theoretical potential β on the horizontal axis, observed AI exposure on the vertical axis, dot size = the highest task β divided by the mean β. Hover a dot for its numbers.',
+    scatterX: 'theoretical potential β →',
+    scatterY: 'observed AI exposure →',
+    scatterNote: 'Each dot is an occupation: x = mean β of its tasks, y = observed AI exposure, colour = first career cluster, size = the highest task β divided by that mean (log scale, capped at 10×) — a big dot means the potential sits in one or two standout tasks while the rest stay low. Dots at 0% exposure are slightly spread so they do not stack on the axis. Hover a dot for its numbers, click it for the occupation card, drag a rectangle on the plot to filter, Esc clears the selection.',
+    scatterLegend: 'Colour: first career cluster',
+    scatterSize: 'Dot size: highest task β ÷ mean β',
+    tipDotExposure: 'AI exposure',
+    tipDotBeta: 'Mean task β, {n} tasks',
+    tipDotTop: 'Top task',
+    tipDotTopRatio: 'β {b} → {r}× the mean',
+    tipDotNoRatio: 'nothing rated above 0',
+    qBothHigh: 'Both high',
+    qPotentialAhead: 'Potential ahead',
+    qRealityAhead: 'Reality ahead',
+    qBothLow: 'Both low',
+    qBothHighTip: 'β ≥ 0.4 and exposure ≥ 10%: AI already does the work theory says a model could. Click to filter, click again to clear.',
+    qPotentialAheadTip: 'β ≥ 0.4 but exposure below 10%: a 2023 GPT-4 could do these tasks in theory, yet AI is not observed doing them. Click to filter, click again to clear.',
+    qRealityAheadTip: 'Exposure ≥ 10% while mean β stays below 0.4: AI does more of this work than the 2023 task grades predict. Click to filter, click again to clear.',
+    qBothLowTip: 'β below 0.4 and exposure below 10%: little potential in theory and little observed AI use. Click to filter, click again to clear.',
     more: 'Show more ({n} left)',
     empty: 'Nothing matches these filters.',
     emptyReset: 'Reset filters',
     dExposure: 'Observed AI exposure',
+    dPotential: 'Theoretical potential (β)',
     dZone: 'Job zone',
     dClusters: 'Career clusters',
+dAbout: 'Occupation description: clusters, work profile, activities, context',
     dTasksAll: 'Tasks in O*NET',
     dTasksAi: 'AI-exposed tasks',
     dMaxPen: 'Max penetration',
     dMeanPen: 'Mean penetration',
+    dBetaSplit: 'β over {t} tasks: {b1} a model could do alone (β = 1), {b2} with complementary software (0.5), {b0} where AI does not help (0).',
+    dBetaRatio: 'The top task is β {b} — {r}× the mean.',
+    dBetaRatioNone: 'No task is rated above 0, so there is no top task.',
+    dBetaNote: 'The β column is the GPTs-are-GPTs theoretical grade of each task; “—” marks tasks that O*NET-SOC 2019 dropped, which the labelset cannot rate.',
     dProfile: 'Work profile — percentile among {m} occupations',
     dProfileNote: 'Each bar is a percentile among the {m} occupations with O*NET data: p85 means higher than 85% of them. A tag switches on at p70 (top 30%). Hover a bar to see what it is built from.',
     dActivities: 'Top work activities — importance, 1 to 5',
     dContext: 'Top work context — rating, 1 to 5',
     dTaskListCount: 'Tasks: {k} AI-exposed of {n}',
+  dColTask: 'Task statement',
+  dColPen: 'AI penetration',
+  dColBeta: 'β potential',
     dNoTasks: "No AI-exposed tasks: none of this occupation's {n} tasks has a positive penetration value.",
     dNoTaskRows: 'O*NET lists no task statements for this occupation.',
     dShowAll: 'Show all tasks ({n} more)',
@@ -345,7 +466,7 @@ var I18N = {
     tipElementWA: 'Importance, O*NET scale 1 (not important) to 5 (extremely important).',
     tipElementWC: 'Rating, O*NET scale 1 (lowest) to 5 (highest).',
     footTitle: 'About the data',
-    foot: 'Built {date} from job_exposure.csv, task_matches.csv and task_penetration.csv (Anthropic Economic Index), O*NET database 30.2 (Job Zones, Work Activities, Work Context), the O*NET-SOC 2010→2019 crosswalk, the 2019 SOC structure and My Next Move career clusters. Every occupation ships its full O*NET task list: {n} occupations, {t} task statements, {e} of them AI-exposed. Job zones, work activities and work context are explained in the tooltips; Russian texts are machine-translated and hand-corrected.'
+    foot: 'Built {date} from job_exposure.csv, task_matches.csv and task_penetration.csv (Anthropic Economic Index), O*NET database 30.2 (Job Zones, Work Activities, Work Context), the O*NET-SOC 2010→2019 crosswalk, the 2019 SOC structure, My Next Move career clusters and the GPTs-are-GPTs task labelset (Eloundou et al. 2023). Every occupation ships its full O*NET task list: {n} occupations, {t} task statements, {e} of them AI-exposed; {b} of the task references carry a β rating. Job zones, work activities and work context are explained in the tooltips; Russian texts are machine-translated and hand-corrected.'
   },
   ru: {
     appTitle: 'Воздействие ИИ на профессии',
@@ -356,7 +477,9 @@ var I18N = {
     sortExpDesc: 'Воздействие: по убыванию', sortExpAsc: 'Воздействие: по возрастанию',
     sortMaxPen: 'Макс. проникновение задачи', sortTasks: 'Число задач с ИИ',
     sortTitle: 'Название А→Я', sortCode: 'Код SOC',
+    sortBeta: 'Теоретический потенциал (β): по убыванию',
     exposureRange: 'Диапазон воздействия',
+    betaRange: 'Теоретический потенциал (β)',
     onlyTasks: 'Только профессии с задачами, затронутыми ИИ',
     resetTip: 'Сбросить фильтры',
     facetZones: 'Зона подготовки (Job Zone, O*NET)',
@@ -366,13 +489,15 @@ var I18N = {
     facetClusters: 'Карьерные кластеры (My Next Move, 2024)',
     howto: 'Как читать цифры',
     howtoItems: [
-      '<b>Воздействие ИИ</b> — измеренная Anthropic доля работы профессии, которую уже выполняет ИИ (0–75%). Чем выше значение, тем больше работы ИИ реально берёт на себя.',
-      '<b>Проникновение задачи</b> (0–100%) — доля деталей задачи, где ИИ даёт заметное ускорение или прирост качества. 0% — задача почти не затронута, 100% — ИИ влияет на неё целиком.',
+      '<b>Воздействие ИИ</b> — измеренная Anthropic по логам Claude доля рабочего времени профессии, затронутая ИИ (0–75%). Рассчитывается как среднее проникновение по всем задачам профессии с учётом затрат времени на каждую. Учитывает как полную автоматизацию, так и работу в режиме ассистента.',
+      '<b>Проникновение задачи</b> (0–100%) — показатель того, насколько активно задача встречается в реальных рабочих запросах к Claude. 0% означает отсутствие значимого потока запросов (включая отсечку по порогу приватности), 100% — максимальный охват задачи.',
+      '<b>Теоретический потенциал (β)</b> — Eloundou и др. (2023, «GPTs are GPTs») оценили каждую задачу O*NET для GPT-4 2023 года: β = 1 — модель сама сокращает время вдвое, 0.5 — нужны дополнительные инструменты, 0 — не помогает ни то, ни другое. Значение профессии — среднее β по её задачам. Это грубая шкала из трёх значений и одного поколения моделей, поэтому разрыв с воздействием ИИ — подсказка.',
       '<b>Задачи, затронутые ИИ</b> — задачи с проникновением больше нуля. В карточке показаны все задачи профессии из O*NET: сначала затронутые, а незатронутые (0%) — серым по кнопке.',
       '<b>Зона подготовки</b> — шкала O*NET: сколько обучения требует профессия. 1 — почти ничего, 5 — обычно магистратура и выше.',
       '<b>Теги профиля</b> — десять шкал по рабочим активностям и условиям работы O*NET. «pNN» — перцентиль среди {m} профессий с данными O*NET: p85 значит «выше, чем у 85% из них». Тег включается с p70.',
       '<b>Главные рабочие активности</b> (важность 1–5) и <b>условия работы</b> (оценка 1–5) — элементы O*NET с самыми высокими оценками профессии. Наведите на строку, чтобы увидеть определение из O*NET.',
       '<b>Карьерные кластеры</b> — из My Next Move (2024). Пометка «через переход» значит, что задачи взяты у профессии-предшественника по официальной переходной таблице O*NET-SOC 2010 → 2019.',
+      '<b>Размер точки — неоднородность замены задач на ИИ</b>: максимальное β среди задач профессии, делённое на среднее β. Ориентиры: 1× — задачи равнозначны и ИИ возьмёт их ровно; 2–3× — лучшая задача в пару раз выше остальных; 10× и больше — почти всё на нуле, а выделяются одна-две задачи. Шкала логарифмическая, потолок 10×; у 48 профессий с β = 0 отношения нет, у них минимальный радиус. Точное число — в подсказке при наведении на точку.',
     ],
     tagAny: 'любой', tagAll: 'все',
     presetAll: 'все', preset10: '≥10%', preset20: '≥20%', preset30: '≥30%', preset40: '≥40%',
@@ -388,22 +513,55 @@ var I18N = {
     tipStatMean: 'Среднее воздействие ИИ по отфильтрованным профессиям.',
     tipStatMedian: 'Медиана воздействия ИИ по отфильтрованным профессиям.',
     tipStatMax: 'Максимум воздействия ИИ среди отфильтрованных профессий.',
-    tipHistBar: '{from}–{to}% воздействия: профессий — {n}',
+    betaSel: 'β {lo}–{hi}',
+    tipPotential: 'Теоретический потенциал β: средняя оценка GPTs-are-GPTs по задачам профессии (1 — GPT-4 2023 года справилась бы сама, 0.5 — только с инструментами, 0 — не помогает).',
+    tipBeta: 'Теоретический потенциал β (Eloundou и др., 2023, «GPTs are GPTs»): 1 — GPT-4 сама сокращает время задачи вдвое, 0.5 — только вместе с дополнительными программами, 0 — не помогает ни то, ни другое. Грубая шкала из трёх значений 2023 года.',
+    tipBetaNone: 'У этой задачи нет аналога в O*NET-SOC 2019, поэтому в наборе GPTs-are-GPTs она не оценена.',
+    scatterTitle: 'Потенциал и реальность',
+    scatterReset: 'Снять выделение',
+    scatterAria: 'Диаграмма рассеяния для {n} профессий: по горизонтали теоретический потенциал β, по вертикали наблюдаемое воздействие ИИ, размер точки — максимальное β задачи, делённое на среднее β. Наведите на точку, чтобы увидеть её числа.',
+    scatterX: 'теоретический потенциал β →',
+    scatterY: 'наблюдаемое воздействие ИИ →',
+    scatterNote: 'Каждая точка — профессия: x — среднее β её задач, y — наблюдаемое воздействие ИИ, цвет — первый карьерный кластер, размер — максимальное β задачи, делённое на это среднее (лог-шкала, не больше 10×): большая точка значит, что потенциал сидит в одной-двух выдающихся задачах, а остальные остаются низкими. Точки с нулевым воздействием слегка разнесены, чтобы не слипаться на оси. Наведите на точку — появятся её числа, клик открывает карточку профессии, прямоугольник на графике задаёт фильтр, Esc снимает выделение.',
+    scatterLegend: 'Цвет — первый карьерный кластер',
+    scatterSize: 'Размер — макс. β задачи ÷ среднее β',
+    tipDotExposure: 'Воздействие ИИ',
+    tipDotBeta: 'Среднее β, задач: {n}',
+    tipDotTop: 'Лучшая задача',
+    tipDotTopRatio: 'β {b} → {r}× среднего',
+    tipDotNoRatio: 'ни одна не оценена выше 0',
+    qBothHigh: 'Высоко и там и там',
+    qPotentialAhead: 'Потенциал впереди',
+    qRealityAhead: 'Реальность впереди',
+    qBothLow: 'Низко и там и там',
+    qBothHighTip: 'β ≥ 0.4 и воздействие ≥ 10%: ИИ уже делает работу, которую теория отдаёт модели. Клик — фильтр, повторный клик — сброс.',
+    qPotentialAheadTip: 'β ≥ 0.4, но воздействие ниже 10%: GPT-4 2023 года справилась бы с этими задачами в теории, а на практике ИИ за ними не наблюдается. Клик — фильтр, повторный клик — сброс.',
+    qRealityAheadTip: 'Воздействие ≥ 10%, а среднее β ниже 0.4: ИИ делает здесь больше, чем предсказывают оценки задач 2023 года. Клик — фильтр, повторный клик — сброс.',
+    qBothLowTip: 'β ниже 0.4 и воздействие ниже 10%: и потенциала в теории мало, и наблюдений применения ИИ мало. Клик — фильтр, повторный клик — сброс.',
     more: 'Показать ещё ({n})',
     empty: 'Под эти фильтры ничего не подходит.',
     emptyReset: 'Сбросить фильтры',
     dExposure: 'Наблюдаемое воздействие ИИ',
+    dPotential: 'Теоретический потенциал (β)',
     dZone: 'Зона подготовки',
     dClusters: 'Карьерные кластеры',
+dAbout: 'Описание профессии: кластеры, профиль работы, активности, условия',
     dTasksAll: 'Задач в O*NET',
     dTasksAi: 'Задач, затронутых ИИ',
     dMaxPen: 'Макс. проникновение',
     dMeanPen: 'Среднее проникновение',
+    dBetaSplit: 'β по {t} задачам: {b1} — модель справится сама (β = 1), {b2} — с дополнительными программами (0.5), {b0} — ИИ не помогает (0).',
+    dBetaRatio: 'Лучшая задача — β {b}, это {r}× среднего.',
+    dBetaRatioNone: 'Ни одна задача не оценена выше 0, поэтому лучшей задачи нет.',
+    dBetaNote: 'Столбец β — теоретическая оценка задачи из GPTs-are-GPTs; «—» отмечает задачи, выпавшие из O*NET-SOC 2019, — их этот набор не оценивает.',
     dProfile: 'Профиль работы — перцентиль среди {m} профессий',
     dProfileNote: 'Каждая полоса — перцентиль среди {m} профессий с данными O*NET: p85 значит «выше, чем у 85% из них». Тег включается с p70 (топ-30%). Наведите на полосу, чтобы увидеть, из чего она считается.',
     dActivities: 'Главные рабочие активности — важность, 1–5',
     dContext: 'Главные условия работы — оценка, 1–5',
     dTaskListCount: 'Задачи: затронуто ИИ {k} из {n}',
+  dColTask: 'Формулировка задачи',
+  dColPen: 'Проникновение ИИ',
+  dColBeta: 'β-потенциал',
     dNoTasks: 'Задач, затронутых ИИ, нет: ни одна из {n} задач профессии не имеет положительного проникновения.',
     dNoTaskRows: 'В O*NET для этой профессии нет формулировок задач.',
     dShowAll: 'Показать все задачи (ещё {n})',
@@ -427,7 +585,7 @@ var I18N = {
     tipElementWA: 'Важность по шкале O*NET: 1 — не важна, 5 — крайне важна.',
     tipElementWC: 'Оценка по шкале O*NET: 1 — минимальная, 5 — максимальная.',
     footTitle: 'О данных',
-    foot: 'Собрано {date} из job_exposure.csv, task_matches.csv и task_penetration.csv (Anthropic Economic Index), базы O*NET 30.2 (Job Zones, Work Activities, Work Context), переходной таблицы O*NET-SOC 2010→2019, структуры SOC-2019 и карьерных кластеров My Next Move. Для каждой профессии показан полный список задач O*NET: профессий — {n}, формулировок задач — {t}, из них затронуто ИИ — {e}. Зоны подготовки, рабочие активности и условия работы объяснены во всплывающих подсказках; русские тексты переведены машинно и вычитаны вручную.'
+    foot: 'Собрано {date} из job_exposure.csv, task_matches.csv и task_penetration.csv (Anthropic Economic Index), базы O*NET 30.2 (Job Zones, Work Activities, Work Context), переходной таблицы O*NET-SOC 2010→2019, структуры SOC-2019, карьерных кластеров My Next Move и набора оценок задач GPTs-are-GPTs (Eloundou и др., 2023). Для каждой профессии показан полный список задач O*NET: профессий — {n}, формулировок задач — {t}, из них затронуто ИИ — {e}; оценку β имеют {b} ссылок на задачи. Зоны подготовки, рабочие активности и условия работы объяснены во всплывающих подсказках; русские тексты переведены машинно и вычитаны вручную.'
   }
 };
 
@@ -462,9 +620,9 @@ function occUnit(n) {
 var ROWS = CODES.map(function (code) {
   var o = DATA.occs[code];
   return { code: code, o: o, g: o.g, c: o.c, z: o.z, e: o.e, k: o.k, n: o.n, mp: o.mp,
-           nameEn: o.t.toLowerCase(), nameRu: (o.tr || '').toLowerCase() };
+           tb: o.tb, bs: o.bs, nameEn: o.t.toLowerCase(), nameRu: (o.tr || '').toLowerCase() };
 });
-var EMPTY = { q: '', emin: 0, emax: SLIDER_MAX, zones: [], clusters: [], tags: [],
+var EMPTY = { q: '', emin: 0, emax: SLIDER_MAX, bmin: 0, bmax: 1, zones: [], clusters: [], tags: [],
               tagAll: false, only: false, sort: 'exposure-desc', view: 'occ', group: null };
 var state = JSON.parse(JSON.stringify(EMPTY));
 var shown = PAGE;
@@ -514,6 +672,7 @@ function taskString(code) {
 
 function matches(row, skip) {
   if (row.e < state.emin - 1e-9 || row.e > state.emax + 1e-9) return false;
+  if (row.tb < state.bmin - 1e-9 || row.tb > state.bmax + 1e-9) return false;
   if (skip !== 'zones' && state.zones.length && state.zones.indexOf(row.z) < 0) return false;
   if (skip !== 'clusters' && state.clusters.length &&
       !row.c.some(function (c) { return state.clusters.indexOf(c) >= 0; })) return false;
@@ -540,6 +699,7 @@ function sortRows(rows) {
   var by = state.sort;
   rows.sort(function (a, b) {
     if (by === 'exposure-asc') return a.e - b.e || a.code.localeCompare(b.code);
+    if (by === 'beta-desc') return b.tb - a.tb || b.e - a.e;
     if (by === 'maxpen-desc') return b.mp - a.mp || b.e - a.e;
     if (by === 'tasks-desc') return b.k - a.k || b.e - a.e;
     if (by === 'title-asc') return rowName(a).localeCompare(rowName(b), L);
@@ -596,6 +756,8 @@ function renderChips() {
     return chip('clusters', i, esc(L === 'ru' ? c.ru : c.en), clusterCount[i] || 0);
   }).join('');
   if (state.clusters.length) el('clusterBox').open = true;
+  if (state.zones.length) el('zoneBox').open = true;
+  if (state.tags.length) el('tagBox').open = true;
 }
 
 function renderSummary(rows) {
@@ -607,26 +769,312 @@ function renderSummary(rows) {
     html += '<button type="button" class="chip" id="clearGroup" title="' + esc(t('resetTip')) + '">' +
       esc(state.group.key + ' · ' + name) + ' ✕</button>';
   }
+  html += betaChipHtml();
   el('summary').innerHTML = html;
 }
 
-function renderHist(rows) {
-  var buckets = [];
-  for (var i = 0; i < 15; i++) buckets.push(0);
-  rows.forEach(function (r) { buckets[Math.min(14, Math.floor(r.e / 0.05))] += 1; });
-  var peak = Math.max.apply(null, buckets) || 1;
-  el('hist').innerHTML = buckets.map(function (count, i) {
-    var height = Math.max(2, Math.round(count / peak * 100));
-    return '<i style="height:' + height + '%" title="' +
-      esc(fill(t('tipHistBar'), { from: i * 5, to: i * 5 + 5, n: count })) + '"></i>';
+// --- potential vs reality scatter -----------------------------------------
+// X = mean theoretical potential (beta), Y = observed AI exposure.  The two
+// cut lines sit at fixed thresholds: beta 0.4 and 10% exposure.
+var BETA_CUT = 0.4, EXP_CUT = 0.1;
+// The vertical axis always runs 0–100%, even though the exposure slider stops
+// at SLIDER_MAX (75%): no occupation above 74.5% exists, so the top quarter of
+// the plot stays empty on purpose.
+var SCAT = { w: 960, h: 540, left: 68, right: 26, top: 22, bottom: 72, axisMax: 1 };
+var CLUSTER_COLORS = ['#1f6feb', '#0f7b3f', '#b4530a', '#8b3fd9', '#c2185b', '#00838f', '#6d4c41',
+  '#5c6bc0', '#827717', '#d81b60', '#00897b', '#3949ab', '#ef6c00', '#7b3fa0'];
+var QUADS = [
+  { key: 'qBothHigh', bmin: BETA_CUT, bmax: 1, emin: EXP_CUT, emax: SLIDER_MAX },
+  { key: 'qPotentialAhead', bmin: BETA_CUT, bmax: 1, emin: 0, emax: EXP_CUT },
+  { key: 'qRealityAhead', bmin: 0, bmax: BETA_CUT, emin: EXP_CUT, emax: SLIDER_MAX },
+  { key: 'qBothLow', bmin: 0, bmax: BETA_CUT, emin: 0, emax: EXP_CUT }
+];
+
+function betaMean(v) { return 'β ' + v.toFixed(2); }
+function betaGrade(v) { return v === 1 ? '1' : (v === 0.5 ? '0.5' : '0'); }
+// Dot size = how spiky the potential is: the best task's β divided by the
+// occupation's mean β.  β only takes 1 / 0.5 / 0, so a mean of 0.05 next to one
+// β = 1 task reads as 20×.  The scale is logarithmic and saturates at RATIO_CAP,
+// where a dot reaches its full radius.
+var DOT_R_MIN = 3.2, DOT_R_MAX = 8, RATIO_CAP = 10;
+function betaMax(row) {
+  var bs = row.bs || [0, 0, 0];
+  return bs[0] > 0 ? 1 : (bs[1] > 0 ? 0.5 : 0);
+}
+// 0 means there is nothing to rate: every task came back β = 0.
+function betaRatio(row) {
+  var mx = betaMax(row);
+  return (mx > 0 && row.tb > 1e-9) ? mx / row.tb : 0;
+}
+function dotRadius(ratio) {
+  if (!ratio) return DOT_R_MIN;
+  var t = Math.max(0, Math.min(1, Math.log(ratio) / Math.log(RATIO_CAP)));
+  return DOT_R_MIN + (DOT_R_MAX - DOT_R_MIN) * t;
+}
+// The chart has a fixed viewBox and shrinks with the page, so on narrow screens
+// every radius is multiplied to keep the dots visible.  The factor is the same
+// for all of them, so the size encoding survives.
+function dotScale() {
+  var w = window.innerWidth || 1200;
+  return w <= 380 ? 2 : (w <= 620 ? 1.5 : 1);
+}
+function plotW() { return SCAT.w - SCAT.left - SCAT.right; }
+function plotH() { return SCAT.h - SCAT.top - SCAT.bottom; }
+function plotBottom() { return SCAT.top + plotH(); }
+function xOf(beta) { return SCAT.left + beta * plotW(); }
+function yOf(exposure) { return SCAT.top + plotH() * (1 - Math.min(exposure, SCAT.axisMax) / SCAT.axisMax); }
+function betaAt(px) { return (px - SCAT.left) / plotW(); }
+function exposureAt(py) { return (plotBottom() - py) / plotH() * SCAT.axisMax; }
+function snapBeta(v) { return Math.max(0, Math.min(1, Math.round(v * 20) / 20)); }
+function snapExposure(v) { return Math.max(0, Math.min(SLIDER_MAX, Math.round(v * 100) / 100)); }
+// Occupations at 0% exposure would all stack on the axis line, so each one gets
+// an offset from its own code (stable across re-renders, unlike Math.random).
+function codeJitter(code) {
+  var h = 0;
+  for (var i = 0; i < code.length; i++) h = (h * 33 + code.charCodeAt(i)) % 1000003;
+  return h / 1000003;
+}
+function inQuad(row, q) {
+  return row.tb >= q.bmin - 1e-9 && row.tb <= q.bmax + 1e-9 &&
+         row.e >= q.emin - 1e-9 && row.e <= q.emax + 1e-9;
+}
+function quadActive(q) {
+  return Math.abs(state.bmin - q.bmin) < 1e-9 && Math.abs(state.bmax - q.bmax) < 1e-9 &&
+         Math.abs(state.emin - q.emin) < 1e-9 && Math.abs(state.emax - q.emax) < 1e-9;
+}
+function hasBetaSelection() { return state.bmin > 1e-9 || state.bmax < 1 - 1e-9; }
+// A selection on the plot sets both axes, so clearing it releases both at once.
+function clearBetaRange() {
+  state.bmin = 0;
+  state.bmax = 1;
+  state.emin = 0;
+  state.emax = SLIDER_MAX;
+}
+function betaChipHtml() {
+  if (!hasBetaSelection()) return '';
+  return '<button type="button" class="chip" data-clear-beta="1" title="' + esc(t('resetTip')) + '">' +
+    esc(fill(t('betaSel'), { lo: state.bmin.toFixed(2), hi: state.bmax.toFixed(2) })) + ' ✕</button>';
+}
+
+function scatterSvg(rows) {
+  var left = SCAT.left, top = SCAT.top, bottom = plotBottom();
+  var width = plotW(), height = plotH();
+  var out = [];
+  out.push('<rect class="plot" x="' + left + '" y="' + top + '" width="' + width +
+    '" height="' + height + '" rx="6"></rect>');
+  [0, 0.25, 0.5, 0.75, 1].forEach(function (value) {
+    var x = xOf(value);
+    out.push('<line class="tick" x1="' + x.toFixed(1) + '" y1="' + bottom + '" x2="' + x.toFixed(1) +
+      '" y2="' + (bottom + 5).toFixed(1) + '"></line>' +
+      '<text class="tlabel" x="' + x.toFixed(1) + '" y="' + (bottom + 22).toFixed(1) +
+      '" text-anchor="middle">' + value + '</text>');
+  });
+  [0, 0.25, 0.5, 0.75, 1].forEach(function (value) {
+    var y = yOf(value);
+    out.push('<line class="tick" x1="' + (left - 5) + '" y1="' + y.toFixed(1) + '" x2="' + left +
+      '" y2="' + y.toFixed(1) + '"></line>' +
+      '<text class="tlabel" x="' + (left - 10) + '" y="' + (y + 5).toFixed(1) +
+      '" text-anchor="end">' + Math.round(value * 100) + '%</text>');
+  });
+  out.push('<line class="axis" x1="' + left + '" y1="' + top + '" x2="' + left + '" y2="' + bottom + '"></line>' +
+    '<line class="axis" x1="' + left + '" y1="' + bottom + '" x2="' + (left + width) + '" y2="' + bottom + '"></line>' +
+    '<text class="atitle" x="' + (left + width / 2).toFixed(1) + '" y="' + (SCAT.h - 8) +
+    '" text-anchor="middle">' + esc(t('scatterX')) + '</text>' +
+    '<text class="atitle" transform="translate(18,' + (top + height / 2).toFixed(1) +
+    ') rotate(-90)" text-anchor="middle">' + esc(t('scatterY')) + '</text>');
+
+  var cutX = xOf(BETA_CUT), cutY = yOf(EXP_CUT);
+  out.push('<line class="cut" x1="' + cutX.toFixed(1) + '" y1="' + top + '" x2="' + cutX.toFixed(1) +
+    '" y2="' + bottom + '"></line>' +
+    '<line class="cut" x1="' + left + '" y1="' + cutY.toFixed(1) + '" x2="' + (left + width) +
+    '" y2="' + cutY.toFixed(1) + '"></line>');
+  [
+    { key: 'qRealityAhead', x: left + 12, y: top + 26, anchor: 'start' },
+    { key: 'qBothHigh', x: left + width - 12, y: top + 26, anchor: 'end' },
+    { key: 'qBothLow', x: left + 12, y: bottom - 14, anchor: 'start' },
+    { key: 'qPotentialAhead', x: left + width - 12, y: bottom - 14, anchor: 'end' }
+  ].forEach(function (item) {
+    out.push('<text class="qlabel" x="' + item.x.toFixed(1) + '" y="' + item.y.toFixed(1) +
+      '" text-anchor="' + item.anchor + '">' + esc(t(item.key)) + '</text>');
+  });
+
+  // Largest dots first: the small ones then stay visible on top of them.
+  var scale = dotScale();
+  rows.map(function (row) {
+    var ratio = betaRatio(row);
+    return { row: row, ratio: ratio, r: dotRadius(ratio) * scale };
+  }).sort(function (a, b) { return b.r - a.r; }).forEach(function (dot) {
+    var row = dot.row;
+    var x = xOf(row.tb), y = yOf(row.e);
+    if (row.e <= 1e-9) {
+      var j = codeJitter(row.code);
+      // Spread along the axis, but only inwards: a dot at beta 0 or 1 must not
+      // spill over the axis and onto its tick labels.
+      if (row.tb <= 1e-9) x += dot.r + 2 + j * 16;
+      else if (row.tb >= 1 - 1e-9) x -= dot.r + 2 + j * 16;
+      else x += (j - 0.5) * 11;
+      // Rest on the axis line; the offset grows with the radius so the edge of
+      // a big dot does not dip into the tick labels.
+      y = bottom - dot.r - 1 - j * 8;
+    }
+    // A dot centred exactly on an edge would stick out of the plot.
+    if (x - dot.r < left) x = left + dot.r;
+    if (x + dot.r > left + width) x = left + width - dot.r;
+    if (y - dot.r < top) y = top + dot.r;
+    if (y + dot.r > bottom) y = bottom - dot.r;
+    out.push('<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + dot.r.toFixed(2) +
+      '" fill="' + CLUSTER_COLORS[(row.c[0] || 0) % CLUSTER_COLORS.length] +
+      '" fill-opacity=".62" data-code="' + row.code + '" data-ratio="' +
+      (dot.ratio ? dot.ratio.toFixed(1) : '0') + '"/>');
+  });
+  return out.join('');
+}
+
+// A native <title> can only show one long line, which nobody reads, so a dot
+// shows a small card instead: name, then one row per number.
+function dotTipHtml(row) {
+  var ratio = betaRatio(row);
+  var bs = row.bs || [0, 0, 0];
+  var cluster = DATA.clusters[row.c[0] || 0];
+  var top = ratio
+    ? fill(t('tipDotTopRatio'), { b: betaGrade(betaMax(row)), r: ratio.toFixed(1) })
+    : t('tipDotNoRatio');
+  return '<div class="dt-name">' + esc(rowName(row)) + '</div>' +
+    '<div class="dt-row"><span>' + esc(t('tipDotExposure')) + '</span><b>' +
+      esc(pct(row.e)) + '</b></div>' +
+    '<div class="dt-row"><span>' + esc(fill(t('tipDotBeta'), { n: bs[0] + bs[1] + bs[2] })) +
+      '</span><b>' + esc(row.tb.toFixed(2)) + '</b></div>' +
+    '<div class="dt-row"><span>' + esc(t('tipDotTop')) + '</span><b>' + esc(top) + '</b></div>' +
+    (cluster ? '<div class="dt-cluster"><i style="background:' +
+      CLUSTER_COLORS[(row.c[0] || 0) % CLUSTER_COLORS.length] + '"></i>' +
+      esc(L === 'ru' ? cluster.ru : cluster.en) + '</div>' : '');
+}
+function showDotTip(node) {
+  var row = BY_CODE[node.getAttribute('data-code')];
+  if (!row) return;
+  var tip = el('dotTip');
+  tip.innerHTML = dotTipHtml(row);
+  tip.hidden = false;
+  var box = el('scatterBox').getBoundingClientRect();
+  var dot = node.getBoundingClientRect();
+  var w = tip.offsetWidth, h = tip.offsetHeight;
+  var left = dot.left - box.left + dot.width / 2 - w / 2;
+  var top = dot.top - box.top - h - 8;
+  // No room above the dot: drop the card below it.
+  if (top < 4) top = dot.top - box.top + dot.height + 8;
+  tip.style.left = Math.max(4, Math.min(Math.max(4, box.width - w - 4), left)).toFixed(0) + 'px';
+  tip.style.top = Math.max(0, Math.min(Math.max(0, box.height - h), top)).toFixed(0) + 'px';
+}
+function hideDotTip() {
+  var tip = el('dotTip');
+  if (tip && !tip.hidden) tip.hidden = true;
+}
+
+var lastScatterRows = null, lastDotScale = 0;
+function renderScatter(rows) {
+  var svg = el('scatter');
+  hideDotTip();
+  lastScatterRows = rows;
+  lastDotScale = dotScale();
+  // Without a viewBox the browser would render the drawing at 1:1 and clip it
+  // to the default 300x150 box, which is why the plot has to declare one.
+  svg.setAttribute('viewBox', '0 0 ' + SCAT.w + ' ' + SCAT.h);
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  svg.innerHTML = scatterSvg(rows);
+  svg.setAttribute('aria-label', fill(t('scatterAria'), { n: rows.length }));
+  el('scatterNote').textContent = t('scatterNote');
+  el('scatterLegend').innerHTML = '<span class="legend-title">' + esc(t('scatterLegend')) + '</span>' +
+    DATA.clusters.map(function (c, i) {
+      return '<span class="legend-item"><i style="background:' +
+        CLUSTER_COLORS[i % CLUSTER_COLORS.length] + '"></i>' +
+        esc(L === 'ru' ? c.ru : c.en) + '</span>';
+    }).join('') +
+    // Size key: the same radius the plot uses, at 1x, 4x and the 10x cap.
+    '<span class="legend-title">' + esc(t('scatterSize')) + '</span>' +
+    [1, 4, RATIO_CAP].map(function (v) {
+      var d = (dotRadius(v) * 2).toFixed(1);
+      return '<span class="legend-item legend-size"><i style="width:' + d + 'px;height:' + d +
+        'px;background:var(--muted)"></i>' + v + '×</span>';
+    }).join('');
+  el('quadBtns').innerHTML = QUADS.map(function (q) {
+    var count = 0;
+    rows.forEach(function (row) { if (inQuad(row, q)) count += 1; });
+    return '<button type="button" class="qbtn" data-quad="' + q.key + '" aria-pressed="' +
+      (quadActive(q) ? 'true' : 'false') + '" title="' + esc(t(q.key + 'Tip')) + '">' +
+      esc(t(q.key)) + '<b>' + count + '</b></button>';
   }).join('');
-  el('histLegend').textContent = t('histLegend');
+  el('scatterReset').hidden = !hasBetaSelection();
+}
+
+// Drag a rectangle on the plot: its edges become the beta and exposure bounds.
+var drag = null;
+function svgPoint(event) {
+  var svg = el('scatter');
+  if (!svg.createSVGPoint || !svg.getScreenCTM) return null;
+  var box = svg.getScreenCTM();
+  if (!box) return null;
+  var pt = svg.createSVGPoint();
+  pt.x = event.clientX;
+  pt.y = event.clientY;
+  var p = pt.matrixTransform(box.inverse());
+  return { x: p.x, y: p.y };
+}
+function clampPlot(p) {
+  return {
+    x: Math.max(SCAT.left, Math.min(SCAT.left + plotW(), p.x)),
+    y: Math.max(SCAT.top, Math.min(plotBottom(), p.y))
+  };
+}
+function brushStart(event) {
+  if (event.button !== undefined && event.button !== 0) return;
+  var target = event.target;
+  if (target && target.getAttribute && target.getAttribute('data-code')) return;
+  var p = svgPoint(event);
+  if (!p) return;
+  if (p.x < SCAT.left || p.x > SCAT.left + plotW() || p.y < SCAT.top || p.y > plotBottom()) return;
+  drag = { x0: p.x, y0: p.y, rect: null };
+  hideDotTip();
+  var rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  rect.setAttribute('class', 'brush');
+  el('scatter').appendChild(rect);
+  drag.rect = rect;
+  event.preventDefault();
+}
+function brushMove(event) {
+  if (!drag || !drag.rect) return;
+  var p = svgPoint(event);
+  if (!p) return;
+  p = clampPlot(p);
+  drag.rect.setAttribute('x', Math.min(p.x, drag.x0).toFixed(1));
+  drag.rect.setAttribute('y', Math.min(p.y, drag.y0).toFixed(1));
+  drag.rect.setAttribute('width', Math.abs(p.x - drag.x0).toFixed(1));
+  drag.rect.setAttribute('height', Math.abs(p.y - drag.y0).toFixed(1));
+  drag.px = p;
+}
+function brushEnd(event) {
+  if (!drag) return;
+  var ready = drag;
+  drag = null;
+  var p = clampPlot(svgPoint(event) || ready.px || { x: ready.x0, y: ready.y0 });
+  if (Math.abs(p.x - ready.x0) < 6 && Math.abs(p.y - ready.y0) < 6) {
+    if (ready.rect && ready.rect.parentNode) ready.rect.parentNode.removeChild(ready.rect);
+    return;
+  }
+  var bmin = snapBeta(betaAt(Math.min(p.x, ready.x0)));
+  var bmax = snapBeta(betaAt(Math.max(p.x, ready.x0)));
+  var emin = snapExposure(exposureAt(Math.max(p.y, ready.y0)));
+  var emax = snapExposure(exposureAt(Math.min(p.y, ready.y0)));
+  state.bmin = Math.min(bmin, bmax);
+  state.bmax = Math.max(bmin, bmax);
+  state.emin = Math.min(emin, emax);
+  state.emax = Math.max(emin, emax);
+  update();
 }
 
 function renderFooter() {
   el('foot').innerHTML = '<strong>' + esc(t('footTitle')) + '</strong><br>' +
     esc(fill(t('foot'), { date: META.built, n: META.occupations, t: META.task_texts,
-      e: META.task_refs_exposed })) +
+      e: META.task_refs_exposed, b: META.tasks_with_beta })) +
     (META.dropped_legacy_codes
       ? '<br>' + esc(fill(t('footDropped'), { c: META.dropped_legacy_codes, r: META.dropped_legacy_rows }))
       : '') +
@@ -654,9 +1102,15 @@ function occRow(row) {
       '<span class="item-code">' + row.code + '</span>' +
       '<span class="item-sub">' + sub + '</span>' +
     '</span>' +
-    '<span class="exp" title="' + esc(t('tipExposure')) + '">' +
-      '<span class="bar"><i style="width:' + Math.min(100, row.e / 0.75 * 100).toFixed(1) + '%"></i></span>' +
-      '<span class="n">' + pct(row.e) + '</span>' +
+    '<span class="exp">' +
+      '<span class="line" title="' + esc(t('tipExposure')) + '">' +
+        '<span class="n">' + pct(row.e) + '</span>' +
+        '<span class="bar"><i style="width:' + Math.min(100, row.e / SLIDER_MAX * 100).toFixed(1) + '%"></i></span>' +
+      '</span>' +
+      '<span class="line" title="' + esc(t('tipPotential')) + '">' +
+        '<span class="n dim">' + esc(betaMean(row.tb)) + '</span>' +
+        '<span class="bar grey"><i style="width:' + (row.tb * 100).toFixed(1) + '%"></i></span>' +
+      '</span>' +
     '</span>' +
     '<span class="item-meta" title="' + esc(fill(t('tipRowTasks'), { k: o.k, n: o.n })) + '">' +
       '<b>' + o.k + '</b>' + esc(tasksShort(o.k)) + '</span>' +
@@ -688,12 +1142,14 @@ function groupRows(rows) {
       key: key, level: level,
       name: (L === 'ru' && info[1]) ? info[1] : info[0],
       s: stats(list.map(function (r) { return r.e; })),
+      bt: stats(list.map(function (r) { return r.tb; })).mean,
       top: list.slice().sort(function (a, b) { return b.e - a.e; }).slice(0, 3).map(rowName)
     };
   });
   var by = state.sort;
   out.sort(function (a, b) {
     if (by === 'exposure-asc') return a.s.mean - b.s.mean || a.key.localeCompare(b.key);
+    if (by === 'beta-desc') return b.bt - a.bt || a.key.localeCompare(b.key);
     if (by === 'title-asc') return a.name.localeCompare(b.name, L);
     if (by === 'code-asc') return a.key.localeCompare(b.key);
     return b.s.mean - a.s.mean || a.key.localeCompare(b.key);
@@ -706,11 +1162,18 @@ function groupRow(g) {
     '<span class="item-main">' +
       '<span class="item-title">' + esc(g.name) + '</span>' +
       '<span class="item-code">' + g.key + '</span>' +
-      '<span class="item-sub">' + esc(g.top.join(' · ')) + '</span>' +
+      '<span class="item-sub">' + esc(g.top.join(' · ')) + ' · ' + esc(t('statMax')) + ' ' +
+        pct(g.s.max) + '</span>' +
     '</span>' +
     '<span class="exp">' +
-      '<span class="bar"><i style="width:' + Math.min(100, g.s.mean / 0.75 * 100).toFixed(1) + '%"></i></span>' +
-      '<span class="n">' + esc(t('statMean')) + ' ' + pct(g.s.mean) + ' · ' + esc(t('statMax')) + ' ' + pct(g.s.max) + '</span>' +
+      '<span class="line" title="' + esc(t('tipExposure')) + '">' +
+        '<span class="n">' + pct(g.s.mean) + '</span>' +
+        '<span class="bar"><i style="width:' + Math.min(100, g.s.mean / SLIDER_MAX * 100).toFixed(1) + '%"></i></span>' +
+      '</span>' +
+      '<span class="line" title="' + esc(t('tipPotential')) + '">' +
+        '<span class="n dim">' + esc(betaMean(g.bt)) + '</span>' +
+        '<span class="bar grey"><i style="width:' + Math.min(100, g.bt * 100).toFixed(1) + '%"></i></span>' +
+      '</span>' +
     '</span>' +
     '<span class="item-meta"><b>' + g.s.n + '</b>' + esc(occUnit(g.s.n)) + '</span>' +
   '</button>';
@@ -725,11 +1188,11 @@ function render() {
   var rows = filtered(null);
   var s = stats(rows.map(function (r) { return r.e; }));
   var more = el('more');
+  renderScatter(rows);
 
   if (state.view === 'occ') {
     var sorted = sortRows(rows);
     renderSummary(sorted);
-    renderHist(sorted);
     var visible = sorted.slice(0, shown);
     el('list').innerHTML = sorted.length ? visible.map(occRow).join('') : emptyBlock();
     more.hidden = sorted.length <= visible.length;
@@ -742,8 +1205,8 @@ function render() {
       html += '<button type="button" class="chip" data-clear-group="1">' +
         esc(state.group.key + ' · ' + ((L === 'ru' && info[1]) ? info[1] : info[0])) + ' ✕</button>';
     }
+    html += betaChipHtml();
     el('summary').innerHTML = html;
-    renderHist(rows);
     el('list').innerHTML = groups.length ? groups.map(groupRow).join('') : emptyBlock();
     more.hidden = true;
   }
@@ -774,16 +1237,36 @@ function elementMeters(list, pool, scaleKey) {
   }).join('');
 }
 
+function betaCell(beta) {
+  var tip = (beta == null) ? t('tipBetaNone') : t('tipBeta');
+  var label = (beta == null) ? '—' : 'β ' + betaGrade(beta);
+  return '<td class="bcol" title="' + esc(tip) + '"><span class="beta' + (beta === 1 ? ' hi' : '') +
+    '">' + esc(label) + '</span></td>';
+}
+
+function betaSplitNote(o) {
+  var bs = o.bs || [0, 0, 0];
+  var total = bs[0] + bs[1] + bs[2];
+  if (!total) return '';
+  var ratio = betaRatio({ bs: bs, tb: o.tb });
+  var top = ratio
+    ? fill(t('dBetaRatio'), { b: betaGrade(betaMax({ bs: bs })), r: ratio.toFixed(1) })
+    : t('dBetaRatioNone');
+  return '<p class="note-line">' + esc(fill(t('dBetaSplit'),
+    { t: total, b1: bs[0], b2: bs[1], b0: bs[2] }) + ' ' + top) + '</p>';
+}
+
 function taskRow(r) {
   var pair = DATA.texts[r[0]] || ['', ''];
   var text = (L === 'ru' && pair[1]) ? pair[1] : pair[0];
   if (r[1] > 0) {
     return '<tr><td>' + esc(text) + '</td>' +
       '<td class="pen"><span class="bar"><i style="width:' + Math.round(r[1] * 100) + '%"></i></span>' +
-      '<span class="note">' + pct(r[1]) + '</span></td></tr>';
+      '<span class="note">' + pct(r[1]) + '</span></td>' + betaCell(r[3]) + '</tr>';
   }
   return '<tr class="off" title="' + esc(t('tipNotAffected')) + '"><td>' + esc(text) +
-    '</td><td class="pen"><span class="pill">' + esc(t('dNotAffected')) + '</span></td></tr>';
+    '</td><td class="pen"><span class="pill">' + esc(t('dNotAffected')) + '</span></td>' +
+    betaCell(r[3]) + '</tr>';
 }
 
 function detailHtml(row) {
@@ -793,44 +1276,13 @@ function detailHtml(row) {
 
   parts.push('<div class="block"><div class="kpis">' +
     kpi(pct(o.e), t('dExposure'), t('tipExposure')) +
+    kpi(o.tb.toFixed(2), t('dPotential'), t('tipPotential')) +
     kpi(o.z ? zoneName(o.z) : '—', t('dZone'), o.z ? zoneTip(o.z) : '') +
     kpi(String(o.n), t('dTasksAll'), t('tipTasksAll')) +
     kpi(String(o.k), t('dTasksAi'), t('tipTasksAi')) +
     kpi(o.k ? pct(o.mp) : '—', t('dMaxPen'), t('tipMaxPen')) +
     kpi(o.k ? pct(o.ap) : '—', t('dMeanPen'), t('tipMeanPen')) +
-    '</div></div>');
-
-  if (o.c.length) {
-    parts.push('<div class="block"><h3>' + esc(t('dClusters')) + '</h3><div class="chips">' +
-      o.c.map(function (i) {
-        var c = DATA.clusters[i];
-        return '<span class="chip">' + esc(L === 'ru' ? c.ru : c.en) + '</span>';
-      }).join('') + '</div></div>');
-  }
-
-  if (o.q && o.q.length) {
-    var meters = SIGNALS.map(function (s, i) {
-      var score = o.q[i];
-      var on = o.g.indexOf(s.id) >= 0;
-      return '<div class="meter' + (on ? ' on' : '') + '" title="' +
-        esc(signalTip(s, score)) + '"><span>' + esc(L === 'ru' ? s.ru : s.en) +
-        '<span class="bar blue" style="margin-top:4px"><i style="width:' + score + '%"></i></span></span>' +
-        '<span class="val">' + (on ? esc(t('dTop30')) + ' · ' : '') + 'p' + score + '</span></div>';
-    }).join('');
-    parts.push('<div class="block"><h3>' + esc(fill(t('dProfile'), { m: m })) + '</h3>' + meters +
-      '<p class="note-line">' + esc(fill(t('dProfileNote'), { m: m })) + '</p></div>');
-
-    if (o.w.length) {
-      parts.push('<div class="block"><h3>' + esc(t('dActivities')) + '</h3>' +
-        elementMeters(o.w, DATA.wa, 'tipElementWA') + '</div>');
-    }
-    if (o.x.length) {
-      parts.push('<div class="block"><h3>' + esc(t('dContext')) + '</h3>' +
-        elementMeters(o.x, DATA.wc, 'tipElementWC') + '</div>');
-    }
-  } else {
-    parts.push('<div class="block"><p class="note-line">' + esc(t('dNoOnet')) + '</p></div>');
-  }
+    '</div>' + betaSplitNote(o) + '</div>');
 
   var refs = DATA.tasks[row.code] || [];
   var html = '<div class="block"><h3>' +
@@ -841,7 +1293,10 @@ function detailHtml(row) {
     if (!o.k) html += '<p class="note-line">' + esc(fill(t('dNoTasks'), { n: refs.length })) + '</p>';
     var exposed = [], rest = [];
     refs.forEach(function (r) { (r[1] > 0 ? exposed : rest).push(taskRow(r)); });
-    html += '<table class="tasks"><tbody>' + exposed.join('') + '</tbody>';
+    html += '<table class="tasks"><thead><tr><th>' + esc(t('dColTask')) + '</th>' +
+      '<th class="pen">' + esc(t('dColPen')) + '</th>' +
+      '<th class="bcol" title="' + esc(t('tipBeta')) + '">' + esc(t('dColBeta')) + '</th>' +
+      '</tr></thead><tbody>' + exposed.join('') + '</tbody>';
     if (rest.length) html += '<tbody class="rest" hidden>' + rest.join('') + '</tbody>';
     html += '</table>';
     if (rest.length) {
@@ -850,10 +1305,47 @@ function detailHtml(row) {
         esc(fill(t('dShowAll'), { n: rest.length })) + '</button>';
     }
     html += '<p class="note-line">' + esc(o.s ? t('dXrefNote') : t('dDirectNote')) + ' ' +
-      esc(t('dPenNote')) + '</p>';
+      esc(t('dPenNote')) + ' ' + esc(t('dBetaNote')) + '</p>';
   }
   html += '</div>';
   parts.push(html);
+
+  // Everything left describes the occupation itself (clusters, tags, activities,
+  // context) rather than its AI exposure, so it folds under a "+" below the tasks.
+  var about = [];
+  if (o.c.length) {
+    about.push('<div class="block"><h3>' + esc(t('dClusters')) + '</h3><div class="chips">' +
+      o.c.map(function (i) {
+        var c = DATA.clusters[i];
+        return '<span class="chip">' + esc(L === 'ru' ? c.ru : c.en) + '</span>';
+      }).join('') + '</div></div>');
+  }
+  if (o.q && o.q.length) {
+    var meters = SIGNALS.map(function (s, i) {
+      var score = o.q[i];
+      var on = o.g.indexOf(s.id) >= 0;
+      return '<div class="meter' + (on ? ' on' : '') + '" title="' +
+        esc(signalTip(s, score)) + '"><span>' + esc(L === 'ru' ? s.ru : s.en) +
+        '<span class="bar blue" style="margin-top:4px"><i style="width:' + score + '%"></i></span></span>' +
+        '<span class="val">' + (on ? esc(t('dTop30')) + ' · ' : '') + 'p' + score + '</span></div>';
+    }).join('');
+    about.push('<div class="block"><h3>' + esc(fill(t('dProfile'), { m: m })) + '</h3>' + meters +
+      '<p class="note-line">' + esc(fill(t('dProfileNote'), { m: m })) + '</p></div>');
+
+    if (o.w.length) {
+      about.push('<div class="block"><h3>' + esc(t('dActivities')) + '</h3>' +
+        elementMeters(o.w, DATA.wa, 'tipElementWA') + '</div>');
+    }
+    if (o.x.length) {
+      about.push('<div class="block"><h3>' + esc(t('dContext')) + '</h3>' +
+        elementMeters(o.x, DATA.wc, 'tipElementWC') + '</div>');
+    }
+  } else {
+    about.push('<div class="block"><p class="note-line">' + esc(t('dNoOnet')) + '</p></div>');
+  }
+  parts.push('<details class="block about" id="aboutBox"><summary class="h">' +
+    esc(t('dAbout')) + '</summary>' + about.join('') + '</details>');
+
   return parts.join('');
 }
 
@@ -913,11 +1405,14 @@ function loadHash() {
     if (typeof data.q === 'string') state.q = data.q;
     if (typeof data.emin === 'number') state.emin = Math.min(SLIDER_MAX, Math.max(0, data.emin));
     if (typeof data.emax === 'number') state.emax = Math.min(SLIDER_MAX, Math.max(0, data.emax));
+    if (typeof data.bmin === 'number') state.bmin = Math.min(1, Math.max(0, data.bmin));
+    if (typeof data.bmax === 'number') state.bmax = Math.min(1, Math.max(0, data.bmax));
     if (typeof data.tagAll === 'boolean') state.tagAll = data.tagAll;
     if (typeof data.only === 'boolean') state.only = data.only;
     if (typeof data.sort === 'string') state.sort = data.sort;
     if (['occ', 'g2', 'g4'].indexOf(data.view) >= 0) state.view = data.view;
     if (data.group && typeof data.group.key === 'string') state.group = data.group;
+    if (state.bmin > state.bmax) { state.bmin = 0; state.bmax = 1; }
   } catch (e) { /* ignore malformed hashes */ }
 }
 
@@ -925,6 +1420,8 @@ function syncControls() {
   el('emin').value = state.emin;
   el('emax').value = state.emax;
   el('erange').textContent = Math.round(state.emin * 100) + '% – ' + Math.round(state.emax * 100) + '%';
+  el('bmin').value = state.bmin;
+  el('brange').textContent = 'β ≥ ' + state.bmin.toFixed(2);
   el('onlyTasks').checked = !!state.only;
   el('sort').value = state.sort;
   el('search').value = state.q || '';
@@ -1011,6 +1508,10 @@ function bind() {
     state.emax = Math.max(parseFloat(event.target.value), state.emin);
     update();
   });
+  el('bmin').addEventListener('input', function (event) {
+    state.bmin = Math.min(parseFloat(event.target.value), state.bmax);
+    update();
+  });
   el('onlyTasks').addEventListener('change', function (event) {
     state.only = event.target.checked;
     update();
@@ -1049,6 +1550,9 @@ function bind() {
       return;
     }
     if (event.target.closest('#tagMode')) {
+      // The mode switch sits inside the <summary>: without this the facet would
+      // collapse every time the mode is flipped.
+      event.preventDefault();
       state.tagAll = !state.tagAll;
       update();
     }
@@ -1075,12 +1579,57 @@ function bind() {
     if (event.target.closest('#clearGroup') || event.target.closest('[data-clear-group]')) {
       state.group = null;
       update();
+      return;
+    }
+    if (event.target.closest('[data-clear-beta]')) {
+      clearBetaRange();
+      update();
     }
   });
   el('more').addEventListener('click', function () {
     shown += PAGE;
     render();
   });
+
+  el('quadBtns').addEventListener('click', function (event) {
+    var button = event.target.closest('[data-quad]');
+    if (!button) return;
+    var key = button.getAttribute('data-quad');
+    var quad = null;
+    for (var i = 0; i < QUADS.length; i++) if (QUADS[i].key === key) quad = QUADS[i];
+    if (!quad) return;
+    if (quadActive(quad)) {
+      clearBetaRange();
+    } else {
+      state.bmin = quad.bmin; state.bmax = quad.bmax;
+      state.emin = quad.emin; state.emax = quad.emax;
+    }
+    update();
+  });
+  el('scatterReset').addEventListener('click', function () {
+    clearBetaRange();
+    update();
+  });
+  el('scatter').addEventListener('mousedown', brushStart);
+  el('scatter').addEventListener('click', function (event) {
+    var target = event.target;
+    var code = target && target.getAttribute ? target.getAttribute('data-code') : null;
+    if (code) {
+      hideDotTip();
+      openDetail(code);
+    }
+  });
+  el('scatter').addEventListener('mouseover', function (event) {
+    var target = event.target;
+    if (target && target.getAttribute && target.getAttribute('data-code')) showDotTip(target);
+  });
+  el('scatter').addEventListener('mouseout', hideDotTip);
+  // Dot radii depend on the viewport (dotScale), so redraw only when it changes.
+  window.addEventListener('resize', function () {
+    if (lastScatterRows && dotScale() !== lastDotScale) renderScatter(lastScatterRows);
+  });
+  document.addEventListener('mousemove', brushMove);
+  document.addEventListener('mouseup', brushEnd);
 
   el('dClose').addEventListener('click', closeDetail);
   el('dBody').addEventListener('click', function (event) {
@@ -1097,7 +1646,11 @@ function bind() {
   });
   el('scrim').addEventListener('click', closeDetail);
   document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') closeDetail();
+    if (event.key === 'Escape') {
+      if (state.open) { closeDetail(); return; }
+      if (hasBetaSelection()) { clearBetaRange(); update(); }
+      return;
+    }
     if (event.key === '/' && document.activeElement !== el('search')) {
       event.preventDefault();
       el('search').focus();
@@ -1109,8 +1662,6 @@ function storeLang() {
   try { localStorage.setItem('je.lang', L); } catch (e) { /* private mode */ }
 }
 function init() {
-  I18N.en.histLegend = 'Occupations per 5% exposure bucket, from 0% to 75%.';
-  I18N.ru.histLegend = 'Число профессий в интервалах по 5% воздействия, от 0% до 75%.';
   I18N.en.footDropped = 'Legacy O*NET-SOC 2010 codes with no successor in the exposure file: {c} ({r} task rows ignored).';
   I18N.ru.footDropped = 'Старых кодов O*NET-SOC 2010 без преемника в файле воздействия: {c} (проигнорировано {r} строк задач).';
   I18N.en.footNoOnet = 'O*NET 30.2 has no Work Activities / Work Context data for {n} occupations: {list}.';
