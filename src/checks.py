@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 
 from sources import ROOT
@@ -18,9 +19,11 @@ OUTPUT = os.path.join(ROOT, "index.html")
 EXPECT = {
     "occupations": 756,
     "occupations_with_onet": 744,
-    "occupations_with_tasks": 415,
-    "task_refs": 1976,
-    "task_texts": 1445,
+    "occupations_with_tasks": 756,      # every occupation ships its full task list
+    "task_refs": 19195,
+    "task_texts": 17690,
+    "task_refs_exposed": 1976,
+    "task_texts_exposed": 1445,
     "clusters": 14,
     "zones": 4,          # job zones 2..5 are present in the data
     "signals": 10,
@@ -28,6 +31,16 @@ EXPECT = {
     "groups4": 93,
     "no_onet": 12,
 }
+
+# Russian task statements that still spell a company/software name in Latin
+# letters (LEED, LAN, GPS, …).  136 was measured after the third-person pass.
+MAX_LATIN_TEXTS = 160
+
+# "Do this" instead of "they do this": measured zero after the fixes.
+IMPERATIVE = re.compile(r"^[а-яё]+(йте|ите|ьте)\b")
+
+# Element tables: [id, name_en, name_ru, definition_en, definition_ru]
+ELEMENT_FIELDS = 5
 
 failures: list[str] = []
 
@@ -48,7 +61,7 @@ def main() -> int:
 
     print("- dataset size and coverage")
     for key in ("occupations", "occupations_with_onet", "occupations_with_tasks",
-                "task_refs", "task_texts"):
+                "task_refs", "task_texts", "task_refs_exposed", "task_texts_exposed"):
         check(meta[key] == EXPECT[key], f"meta.{key} == {meta[key]} (expected {EXPECT[key]})")
     check(len(occs) == EXPECT["occupations"], "occupation records == 756")
     check(len(texts) == EXPECT["task_texts"], "text table matches meta")
@@ -74,8 +87,14 @@ def main() -> int:
           "at most six work activity / context elements per occupation")
     check(all(o["w"] and o["x"] for o in occs.values() if o["q"]),
           "element profiles present wherever tags are present")
-    check(all(o["k"] == len(tasks[code]) for code, o in occs.items()),
-          "affected-task counter matches the task list")
+    check(all(o["k"] == sum(1 for r in tasks[code] if r[1] > 0) for code, o in occs.items()),
+          "exposed-task counter matches the task list")
+    check(min(o["n"] for o in occs.values()) >= 4 and max(o["n"] for o in occs.values()) <= 260,
+          "every occupation ships its full O*NET task list (4..260 tasks)")
+    check(all(o["n"] == len(tasks[code]) for code, o in occs.items()),
+          "total-task counter matches the task list")
+    check(sum(1 for o in occs.values() if o["k"] == 0) == 341,
+          "341 occupations have no AI-exposed task")
     tagged_ok = all(
         (o["g"] == [s["id"] for i, s in enumerate(data["signals"]) if o["q"][i] >= 70])
         for o in occs.values() if o["q"]
@@ -83,27 +102,73 @@ def main() -> int:
     check(tagged_ok, "tags identical to the >= 70th percentile rule")
 
     print("- task references")
-    bad_index = bad_pen = unsorted = 0
+    bad_index = bad_pen = unsorted = exposed_sorted = 0
     for refs in tasks.values():
         previous = 1.1
-        for ref in refs:
+        for position, ref in enumerate(refs):
             if not (0 <= ref[0] < len(texts)):
                 bad_index += 1
-            if not (0 < ref[1] <= 1.0001):
+            if not (0 <= ref[1] <= 1.0001):
                 bad_pen += 1
             if ref[1] > previous + 1e-9:
                 unsorted += 1
+            if ref[1] > 0 and position and refs[position - 1][1] == 0:
+                exposed_sorted += 1
             previous = ref[1]
     check(bad_index == 0, "all text indexes are inside the text table")
-    check(bad_pen == 0, "every visible task has penetration in (0, 1]")
+    check(bad_pen == 0, "every task has penetration in [0, 1]")
     check(unsorted == 0, "tasks are sorted by penetration, descending")
+    check(exposed_sorted == 0, "all AI-exposed tasks come before the unaffected ones")
     check(all(t[0].strip() and t[1].strip() for t in texts), "both languages present for every task text")
+
+    print("- Russian text quality")
+    latin = sum(1 for pair in texts if re.search(r"[A-Za-z]{2,}", pair[1]))
+    upper = sum(1 for pair in texts if pair[1][:1].isupper())
+    leftover = sum(1 for pair in texts if pair[1].lower().startswith("они "))
+    imperative = sum(1 for pair in texts if IMPERATIVE.search(pair[1]))
+    untranslated = sum(1 for pair in texts if pair[0].strip() == pair[1].strip())
+    check(untranslated == 0, "every task statement has its own Russian text")
+    check(upper == 0, "task statements read as clauses (lowercase start)")
+    check(leftover == 0, "no leftover 'Они' subject in task statements")
+    check(imperative == 0, f"no imperative task statements ({imperative} found)")
+    check(latin <= MAX_LATIN_TEXTS,
+          f"Latin letters only in abbreviations ({latin} <= {MAX_LATIN_TEXTS})")
+    titles_same = [o["t"] for o in occs.values() if o["t"] == o["tr"]]
+    titles_lower = [o["tr"] for o in occs.values() if o["tr"][:1].islower()]
+    titles_tender = [o["tr"] for o in occs.values() if "ендер" in o["tr"].lower()]
+    check(not titles_same, f"every job title has a Russian name ({len(titles_same)} missing)")
+    check(not titles_lower, f"job titles start with a capital letter ({len(titles_lower)} bad)")
+    check(not titles_tender, f"no 'тендер' mistranslations in titles ({len(titles_tender)} bad)")
+    group_same = [v[0] for bucket in data["groups"].values() for v in bucket.values()
+                  if v[0] == v[1]]
+    check(not group_same, f"every group title is translated ({len(group_same)} missing)")
+
+    print("- O*NET elements")
+    elements = data["wa"] + data["wc"]
+    check(len(data["wa"]) == 41 and len(data["wc"]) == 57, "41 work activities and 57 context elements")
+    check(all(len(item) == ELEMENT_FIELDS for item in elements),
+          "elements carry name and definition in both languages")
+    check(all(item[1] != item[2] for item in elements), "element names differ from English")
+    check(all(item[3].strip() and item[4].strip() and item[3] != item[4] for item in elements),
+          "element definitions present in both languages")
+    element_ids = {item[0] for item in elements}
+    for signal in data["signals"]:
+        check(all(element in element_ids for element, _ in signal["els"])
+              and abs(sum(weight for _, weight in signal["els"]) - 1.0) < 0.01,
+              f"tag {signal['id']} is built from its O*NET elements (weights sum to 1)")
 
     print("- signals")
     for signal in data["signals"]:
         expected = round(0.30 * EXPECT["occupations_with_onet"])
         check(abs(signal["count"] - expected) <= 2,
               f"tag {signal['id']} covers {signal['count']} occupations (~{expected})")
+
+    print("- job zones")
+    for zone in data["zones"]:
+        check(len(zone["tip_en"]) > 80 and len(zone["tip_ru"]) > 80,
+              f"zone {zone['id']} has a long tooltip in both languages")
+    check(all(zone["en"] != zone["ru"] and zone["desc_en"] != zone["desc_ru"]
+              for zone in data["zones"]), "zone names and short descriptions translated")
 
     print("- generated page")
     check(os.path.exists(OUTPUT), "index.html exists")
@@ -117,8 +182,11 @@ def main() -> int:
         check(html.count("<body>") == 1 and html.count("</body>") == 1, "exactly one body")
         check(html.count("</html>") == 1 and html.rstrip().endswith("</html>"),
               "document ends right after </html>")
+        for marker in ("data-toggle-tasks", "howtoList", "facet-sub", "facetZonesSub",
+                       "facetTagsSub", "tipExposure", "tipPercentile", "tipSignalBuilt"):
+            check(marker in html, f"page carries the {marker} feature")
         size = os.path.getsize(OUTPUT) / 1e6
-        check(size < 1.5, f"index.html is {size:.2f} MB (< 1.5 MB)")
+        check(size < 7.0, f"index.html is {size:.2f} MB (< 7 MB)")
 
     print()
     if failures:

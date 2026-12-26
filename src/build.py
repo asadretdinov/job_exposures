@@ -43,8 +43,8 @@ def main() -> int:
 
     size = os.path.getsize(OUTPUT) / 1e6
     print(f"wrote {os.path.relpath(OUTPUT, ROOT)} ({size:.2f} MB)")
-    if size > 1.5:
-        print("warning: index.html is larger than 1.5 MB")
+    if size > 7.0:
+        print("warning: index.html is larger than 7 MB")
     return 0
 
 

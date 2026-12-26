@@ -166,6 +166,19 @@ def load_element_names(member: str) -> dict[str, str]:
     return names
 
 
+def load_content_model() -> dict[str, str]:
+    """{element_id: O*NET definition} for every Content Model element."""
+    header, rows = read_onet_table("Content Model Reference.txt")
+    index = {name: pos for pos, name in enumerate(header)}
+    element_at = index["Element ID"]
+    desc_at = index["Description"]
+    out: dict[str, str] = {}
+    for row in rows:
+        if len(row) > max(element_at, desc_at):
+            out.setdefault(row[element_at].strip(), row[desc_at].strip())
+    return out
+
+
 # --------------------------------------------------------------------------
 # HTML tables on onetcenter.org
 # --------------------------------------------------------------------------

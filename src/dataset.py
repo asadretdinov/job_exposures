@@ -13,6 +13,7 @@ import datetime
 import json
 import os
 
+import ru_text
 import signals
 import sources
 from sources import ROOT
@@ -159,9 +160,6 @@ def build_occs(
 
         refs: dict[int, list[float]] = {}
         for row in rows:
-            value = penetration.get(row["task_27_2"], 0.0)
-            if value <= 0:
-                continue
             text = row["task_20_1"].strip()
             if not text:
                 continue
@@ -169,6 +167,7 @@ def build_occs(
                 text_index[text] = len(texts)
                 texts.append(text)
             position = text_index[text]
+            value = penetration.get(row["task_27_2"], 0.0)
             kind = 1 if row["onetsoc_code_20_1"].strip()[:7] == code else 0
             previous = refs.get(position)
             if previous is None or value > previous[1]:
@@ -176,7 +175,7 @@ def build_occs(
         ordered = sorted(refs.values(), key=lambda item: (-item[1], item[0]))
         tasks[code] = ordered
 
-        pens = [item[1] for item in ordered]
+        pens = [item[1] for item in ordered if item[1] > 0]
         occ_scores = scores.get(code, {})
         # The percentile is stored as a whole number.  Truncating (instead of
         # rounding) keeps "q >= 70" exactly equivalent to the top-30% rule.
@@ -189,8 +188,8 @@ def build_occs(
             "e": exposure[code]["exposure"],
             "z": zones.get(code, 0),
             "c": cluster_of.get(code, []),
-            "n": len(rows),
-            "k": len(ordered),
+            "n": len(ordered),
+            "k": len(pens),
             "mp": round(max(pens), 4) if pens else 0.0,
             "ap": round(sum(pens) / len(pens), 4) if pens else 0.0,
             "s": via_crosswalk,
@@ -290,25 +289,39 @@ def build_dataset() -> dict[str, object]:
     group2 = group_aggregates(codes, occs, major_titles, 2)
     group4 = group_aggregates(codes, occs, minor_titles, 4)
 
-    print("- translating to Russian")
-    needed = (
-        texts
-        + [str(occs[code]["t"]) for code in codes]
-        + [str(value[0]) for value in group2.values()]
-        + [str(value[0]) for value in group4.values()]
-        + [wa_names[eid] for eid in wa_ids]
-        + [wc_names[eid] for eid in wc_ids]
-    )
-    ru = Translator().translate_many(needed)
+    print("- translating job titles to Russian")
+    translator = Translator()
+    queries: dict[str, str] = {}
     for code in codes:
         title = str(occs[code]["t"])
-        occs[code]["tr"] = ru.get(title, title)
+        if title not in ru_text.TITLE_OVERRIDES:
+            queries[code] = ru_text.title_query(title)
+    ru_titles = translator.translate_many(sorted(set(queries.values())))
+    for code in codes:
+        title = str(occs[code]["t"])
+        if title in ru_text.TITLE_OVERRIDES:
+            occs[code]["tr"] = ru_text.TITLE_OVERRIDES[title]
+        else:
+            query = queries.get(code, ru_text.title_query(title))
+            occs[code]["tr"] = ru_text.fix_title_ru(ru_titles.get(query, title))
+
+    ru_groups = translator.translate_many(
+        sorted({str(value[0]) for bucket in (group2, group4) for value in bucket.values()})
+    )
     for bucket in (group2, group4):
         for value in bucket.values():
-            value[1] = ru.get(str(value[0]), str(value[0]))
+            name = str(value[0])
+            value[1] = ru_text.fix_title_ru(ru_groups.get(name, name))
+
+    print("- translating task statements to Russian (third person)")
+    ru_tasks = translator.translate_many(texts, mode="third_person")
+    for text, target in ru_text.TASK_OVERRIDES.items():
+        ru_tasks[text] = target
+
     return assemble(
-        codes, occs, tasks, texts, ru, scored, zones, clusters, group2, group4,
+        codes, occs, tasks, texts, ru_tasks, scored, zones, clusters, group2, group4,
         wa_ids, wc_ids, wa_names, wc_names, matches, walk, exposure,
+        sources.load_content_model(),
     )
 
 
@@ -317,7 +330,7 @@ def assemble(
     occs: dict[str, dict[str, object]],
     tasks: dict[str, list[list[float]]],
     texts: list[str],
-    ru: dict[str, str],
+    ru_tasks: dict[str, str],
     scored: dict[str, object],
     zones: dict[str, int],
     clusters: list[dict[str, object]],
@@ -330,6 +343,7 @@ def assemble(
     matches: dict[str, list[dict[str, str]]],
     walk: dict[str, list[str]],
     exposure: dict[str, dict[str, object]],
+    content_model: dict[str, str],
 ) -> dict[str, object]:
     """Put the final JSON structure together."""
     exposures = [float(exposure[code]["exposure"]) for code in codes]
@@ -348,6 +362,7 @@ def assemble(
             cluster_counts[position] += 1
 
     no_onet = [code for code in codes if not occs[code]["q"]]
+    exposed_texts = {ref[0] for refs in tasks.values() for ref in refs if ref[1] > 0}
     thresholds = scored["thresholds"]
     counts = {
         str(item["id"]): sum(1 for record in occs.values() if item["id"] in record["g"])
@@ -367,6 +382,8 @@ def assemble(
             "occupations_with_tasks": sum(1 for value in tasks.values() if value),
             "task_refs": sum(len(value) for value in tasks.values()),
             "task_texts": len(texts),
+            "task_refs_exposed": sum(int(record["k"]) for record in occs.values()),
+            "task_texts_exposed": len(exposed_texts),
             "dropped_legacy_codes": len(dropped_codes),
             "dropped_legacy_rows": dropped_rows,
         },
@@ -379,6 +396,7 @@ def assemble(
                 "desc_ru": item["desc_ru"],
                 "threshold": thresholds[str(item["id"])]["raw"],
                 "count": counts[str(item["id"])],
+                "els": [[str(element), float(weight)] for _, element, weight in item["weights"]],
             }
             for item in signals.SIGNALS
         ],
@@ -389,6 +407,8 @@ def assemble(
                 "ru": zone[3],
                 "desc_en": zone[2],
                 "desc_ru": zone[4],
+                "tip_en": ru_text.ZONE_TIPS[zone[0]]["en"],
+                "tip_ru": ru_text.ZONE_TIPS[zone[0]]["ru"],
                 "count": zone_counts.get(zone[0], 0),
             }
             for zone in ZONES
@@ -402,11 +422,13 @@ def assemble(
             }
             for position, cluster in enumerate(clusters)
         ],
-        "wa": [[eid, wa_names[eid], ru.get(wa_names[eid], wa_names[eid])] for eid in wa_ids],
-        "wc": [[eid, wc_names[eid], ru.get(wc_names[eid], wc_names[eid])] for eid in wc_ids],
+        "wa": [[eid, wa_names[eid], ru_text.ELEMENT_RU[eid],
+                content_model[eid], ru_text.ELEMENT_DESC_RU[eid]] for eid in wa_ids],
+        "wc": [[eid, wc_names[eid], ru_text.ELEMENT_RU[eid],
+                content_model[eid], ru_text.ELEMENT_DESC_RU[eid]] for eid in wc_ids],
         "groups": {"2": group2, "4": group4},
         "occs": occs,
-        "texts": [[text, ru.get(text, text)] for text in texts],
+        "texts": [[text, ru_tasks.get(text, text)] for text in texts],
         "tasks": tasks,
     }
 
@@ -418,7 +440,8 @@ def report(dataset: dict[str, object]) -> None:
     print(f"  occupations {meta['occupations']} | with O*NET data {meta['occupations_with_onet']}"
           f" | with AI-exposed tasks {meta['occupations_with_tasks']}")
     print(f"  task refs {meta['task_refs']} | unique texts {meta['task_texts']}"
-          f" | dropped legacy codes {meta['dropped_legacy_codes']} ({meta['dropped_legacy_rows']} rows)")
+          f" | AI-exposed refs {meta['task_refs_exposed']} ({meta['task_texts_exposed']} texts)")
+    print(f"  dropped legacy codes {meta['dropped_legacy_codes']} ({meta['dropped_legacy_rows']} rows)")
     print(f"  exposure range {meta['exposure_min']} - {meta['exposure_max']}")
     for signal in dataset["signals"]:
         top = sorted(

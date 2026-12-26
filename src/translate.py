@@ -7,6 +7,19 @@ returns a positionally aligned JSON array, which makes batching trivial.
 Every translated string is cached in ``src/cache/translations.json`` so the
 build only talks to the network for strings it has never seen before, and the
 progress of a long run survives an interruption.
+
+Two translation modes exist:
+
+``plain``
+    the string is sent as is (job titles, group titles);
+``third_person``
+    the string is an O*NET task statement written as an imperative ("Analyze
+    data…").  Sent as ``"They analyze data…"``, the MT returns a third-person
+    clause ("Они анализируют данные…") that ``ru_text.third_person`` turns back
+    into a bare clause ("анализируют данные…").  Plain translation of an
+    imperative produces instructions ("анализируйте данные") instead of
+    descriptions, which is why the mode exists.  Its cache keys carry a
+    ``third_person|`` prefix so the two readings never collide.
 """
 
 from __future__ import annotations
@@ -17,28 +30,21 @@ import time
 import urllib.parse
 import urllib.request
 
+from ru_text import fix_title_ru, third_person
 from sources import CACHE, USER_AGENT
 
 ENDPOINT = "https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl=ru"
 CACHE_PATH = os.path.join(CACHE, "translations.json")
 
-BATCH_ITEMS = 40          # max strings per request
-BATCH_URL_LIMIT = 5000    # keep the encoded query string short
+BATCH_ITEMS = 60          # max strings per request
+BATCH_URL_LIMIT = 7000    # keep the encoded query string short
 REQUEST_PAUSE = 0.3       # seconds between two requests
 RETRIES = 3
 
-
-def _post_process(text: str) -> str:
-    """Fix a few systematic MT habits in O*NET job titles."""
-    fixes = {
-        "Все остальные": "Все прочие",
-        "Все другие": "Все прочие",
-        "Прочие все": "Все прочие",
-    }
-    text = text.strip()
-    for wrong, right in fixes.items():
-        text = text.replace(wrong, right)
-    return text
+MODES = {
+    "plain": {"prefix": "", "query": "", "fix": fix_title_ru},
+    "third_person": {"prefix": "third_person|", "query": "They ", "fix": third_person},
+}
 
 
 class Translator:
@@ -99,19 +105,28 @@ class Translator:
         return [""]
 
     # -- public API ------------------------------------------------------
-    def translate_many(self, texts: list[str]) -> dict[str, str]:
+    def translate_many(self, texts: list[str], mode: str = "plain") -> dict[str, str]:
         """Return {english: russian} for all texts, translating only misses."""
+        opts = MODES[mode]
+        prefix, query_prefix, fix = opts["prefix"], opts["query"], opts["fix"]
+
+        def key(text: str) -> str:
+            return prefix + text
+
+        def query(text: str) -> str:
+            return query_prefix + text
+
         unique: list[str] = []
         seen: set[str] = set()
         for text in texts:
             if not text or text in seen:
                 continue
             seen.add(text)
-            if text not in self.cache:
+            if key(text) not in self.cache:
                 unique.append(text)
 
         if unique:
-            print(f"  translating {len(unique)} new strings...")
+            print(f"  translating {len(unique)} new strings ({mode})...")
             batch: list[str] = []
             encoded_size = 0
 
@@ -119,17 +134,17 @@ class Translator:
                 nonlocal batch, encoded_size
                 if not batch:
                     return
-                translations = self._translate_batch(batch)
+                translations = self._translate_batch([query(item) for item in batch])
                 for source, target in zip(batch, translations):
-                    value = _post_process(target)
-                    self.cache[source] = value if value else source
+                    value = fix(target)
+                    self.cache[key(source)] = value if value else source
                 batch = []
                 encoded_size = 0
                 self._save()
                 time.sleep(REQUEST_PAUSE)
 
             for text in unique:
-                size = len(urllib.parse.quote(text, safe="")) + 3
+                size = len(urllib.parse.quote(query(text), safe="")) + 3
                 if batch and (len(batch) >= BATCH_ITEMS or encoded_size + size > BATCH_URL_LIMIT):
                     flush()
                 batch.append(text)
@@ -138,17 +153,17 @@ class Translator:
 
             # Throttled requests come back untranslated now and then; give
             # those strings a second, individual chance.
-            stuck = [text for text in unique if self.cache.get(text, text) == text]
+            stuck = [text for text in unique if self.cache.get(key(text), text) == text]
             if stuck:
                 print(f"  retrying {len(stuck)} untranslated strings...")
                 for text in stuck:
                     time.sleep(REQUEST_PAUSE + 0.2)
-                    result = self._translate_batch([text])
-                    value = _post_process(result[0]) if result else ""
+                    result = self._translate_batch([query(text)])
+                    value = fix(result[0]) if result else ""
                     if value and value != text:
-                        self.cache[text] = value
+                        self.cache[key(text)] = value
                 self._save()
 
             print(f"  translations done ({self.requests} requests)")
 
-        return {text: self.cache.get(text, text) for text in texts if text}
+        return {text: self.cache.get(key(text), text) for text in texts if text}
