@@ -1,0 +1,977 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>AI Exposure Explorer</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#f4f6f9;--panel:#fff;--ink:#111820;--muted:#5c6875;--line:#dde3ea;
+  --accent:#1f6feb;--accent-ink:#0b4bb3;--accent-soft:#e7effd;--chip:#eef2f7;
+  --warm:#b4530a;--good:#0f7b3f;--shadow:0 1px 2px rgba(17,24,32,.07),0 10px 30px rgba(17,24,32,.07);
+  --radius:14px;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0e1319;--panel:#151c24;--ink:#e6edf5;--muted:#93a1b1;--line:#26313d;
+    --accent:#5c9dff;--accent-ink:#8fbcff;--accent-soft:#17273a;--chip:#1e2833;--shadow:none}
+}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif}
+h1,h2,h3{margin:0;font-weight:650;letter-spacing:-.01em}
+button,select,input{font:inherit;color:inherit}
+a{color:var(--accent-ink)}
+.wrap{max-width:1500px;margin:0 auto;padding:0 20px 64px}
+.topbar{position:sticky;top:0;z-index:30;display:flex;gap:16px;align-items:flex-start;
+  justify-content:space-between;padding:14px 20px;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar h1{font-size:19px}
+.topbar .sub{margin:3px 0 0;color:var(--muted);font-size:12.5px;max-width:78ch}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none;background:var(--panel)}
+.lang button{border:0;background:none;padding:6px 14px;cursor:pointer;color:var(--muted);font-weight:600;font-size:13px}
+.lang button[aria-pressed=true]{background:var(--accent);color:#fff}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.controls{margin:18px 0 14px;padding:16px 18px;display:grid;gap:14px}
+.row{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center}
+.controls>*,.row>*{min-width:0}
+.grow{flex:1 1 260px;min-width:0}
+.search{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;
+  background:var(--bg);padding:8px 12px;flex:1 1 280px}
+.search input{border:0;background:none;outline:0;width:100%;font-size:14.5px}
+.search svg{flex:none;opacity:.5}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:none;padding:8px 14px;cursor:pointer;font-size:13.5px;color:var(--muted);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-ink)}
+select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px}
+label.field{display:grid;gap:4px;font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.02em;text-transform:uppercase}
+.range{display:flex;align-items:center;gap:10px}
+.range input[type=range]{width:132px;accent-color:var(--accent)}
+.range output{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted);min-width:44px}
+.presets{display:flex;gap:6px;flex-wrap:wrap}
+.presets button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:5px 9px;
+  font-size:12.5px;cursor:pointer;color:var(--muted)}
+.presets button:hover{border-color:var(--accent);color:var(--accent-ink)}
+.check{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;user-select:none}
+.check input{accent-color:var(--accent);width:16px;height:16px}
+.facets{display:grid;gap:14px;border-top:1px solid var(--line);padding-top:14px}
+.facet{display:grid;gap:8px}
+.facet>h3,summary.h{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);
+  font-weight:700;margin:0;display:flex;align-items:center;gap:8px}
+summary.h{cursor:pointer;list-style:none}
+summary.h::-webkit-details-marker{display:none}
+summary.h::before{content:"+";font-family:var(--mono);font-size:13px;color:var(--accent)}
+details[open]>summary.h::before{content:"-"}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--chip);
+  border-radius:999px;padding:5px 11px;cursor:pointer;font-size:12.8px;line-height:1.25;max-width:100%;text-align:left}
+.chip b{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:600}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip[aria-pressed=true] b{color:rgba(255,255,255,.82)}
+.chip.ghost{background:none;border-style:dashed;color:var(--muted)}
+.summary{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;margin:0 0 12px;font-size:13px;color:var(--muted)}
+.summary b{color:var(--ink);font-size:15.5px;font-variant-numeric:tabular-nums}
+.hist{display:flex;gap:2px;align-items:flex-end;height:42px;margin:0 0 14px;max-width:520px}
+.hist i{flex:1;background:linear-gradient(180deg,#f0a227,#df5b2a);border-radius:3px 3px 0 0;min-height:1px;opacity:.9}
+.hist-legend{font-size:11.5px;color:var(--muted);margin:-10px 0 14px}
+.list{display:grid;gap:6px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) 200px 104px;gap:16px;align-items:center;
+  width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:11px;
+  padding:10px 14px;cursor:pointer;transition:border-color .12s,background .12s}
+.item:hover{border-color:var(--accent)}
+.item.active{border-color:var(--accent);background:var(--accent-soft)}
+.item-main{min-width:0}
+.item-title{font-weight:600;font-size:14.5px}
+.item-code{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-left:8px}
+.item-sub{margin-top:3px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:12px;color:var(--muted)}
+.tag{font-size:11px;background:var(--chip);border-radius:999px;padding:2px 8px;color:var(--muted);white-space:nowrap}
+.tag.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.tag.warm{background:#fdf0d5;color:#8a4b08}
+@media (prefers-color-scheme:dark){.tag.warm{background:#33240d;color:#f0c07a}}
+.bar{display:block;height:7px;border-radius:999px;background:var(--chip);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#f0a227,#df5b2a)}
+.bar.blue>i{background:linear-gradient(90deg,#4f9bff,#1f6feb)}
+.exp{display:grid;gap:4px}
+.exp .n{font-size:13.5px;font-weight:650;font-variant-numeric:tabular-nums}
+.item-meta{font-size:12px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.item-meta b{display:block;font-size:13.5px;color:var(--ink)}
+.empty{padding:34px 18px;text-align:center;color:var(--muted)}
+.more{display:block;margin:14px auto 0;padding:9px 18px;border:1px solid var(--line);border-radius:10px;
+  background:var(--panel);cursor:pointer;font-size:13.5px}
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(8,13,19,.45);opacity:0;pointer-events:none;transition:opacity .16s}
+.scrim.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:50;width:min(780px,100%);display:flex;flex-direction:column;
+  background:var(--panel);border-left:1px solid var(--line);box-shadow:-22px 0 60px rgba(8,13,19,.22);
+  transform:translateX(102%);transition:transform .2s ease}
+.drawer.open{transform:none}
+.drawer>header{display:flex;gap:14px;align-items:flex-start;padding:16px 20px;border-bottom:1px solid var(--line)}
+.drawer>header h2{font-size:18px;line-height:1.25}
+.drawer>header .alt{color:var(--muted);font-size:13px;margin-top:2px}
+.drawer>header .code{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:6px}
+.drawer .body{overflow:auto;padding:18px 20px 48px;display:grid;gap:22px}
+.xbtn{margin-left:auto;flex:none;border:1px solid var(--line);background:var(--bg);border-radius:9px;
+  width:34px;height:34px;cursor:pointer;font-size:16px;line-height:1;padding:0}
+.block>h3{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:9px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:10px 12px}
+.kpi .n{font-size:19px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi .l{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
+.meter{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:12px;align-items:center;padding:4px 0;font-size:13.5px}
+.meter .val{text-align:right;font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--muted)}
+.meter.on .val{color:var(--accent-ink);font-weight:650}
+table.tasks{width:100%;border-collapse:collapse}
+table.tasks td{padding:9px 8px 9px 0;border-bottom:1px solid var(--line);vertical-align:top;font-size:13.5px}
+table.tasks tr:last-child td{border-bottom:0}
+table.tasks td.pen{width:118px;white-space:nowrap}
+table.tasks .note{display:block;font-size:11.5px;color:var(--muted);margin-top:3px}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;background:var(--chip);color:var(--muted)}
+.pill.warn{background:#fdf0d5;color:#8a4b08}
+@media (prefers-color-scheme:dark){.pill.warn{background:#33240d;color:#f0c07a}}
+.note-line{font-size:12.5px;color:var(--muted);margin:10px 0 0;line-height:1.45}
+footer{color:var(--muted);font-size:12.5px;line-height:1.6;padding:26px 0 0;border-top:1px solid var(--line);margin-top:30px}
+@media (max-width:820px){
+  .wrap{padding:0 14px 48px}
+  .item{grid-template-columns:minmax(0,1fr) 104px;gap:12px}
+  .item-meta{display:none}
+  .topbar{padding:12px 14px}
+  .controls{padding:14px}
+}
+@media (max-width:520px){
+  .range{width:100%}
+  .range input[type=range]{width:auto;flex:1 1 80px;min-width:0}
+  .range output{min-width:38px}
+  .topbar{flex-wrap:wrap}
+  .seg{flex-wrap:wrap}
+  .seg button{padding:7px 10px;font-size:13px}
+}
+@media (max-width:400px){
+  .range{flex-wrap:wrap;gap:6px}
+  .range input[type=range]{flex:1 1 100%}
+  .item{grid-template-columns:minmax(0,1fr) 88px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1 data-i18n="appTitle">AI exposure across occupations</h1>
+    <p class="sub" data-i18n="appSub">Browse Anthropic's observed AI exposure for 756 US occupations, filter it and read the task-level detail.</p>
+  </div>
+  <div class="lang" role="group" aria-label="Language">
+    <button id="langEn" type="button" data-lang="en">EN</button>
+    <button id="langRu" type="button" data-lang="ru">RU</button>
+  </div>
+</header>
+<div class="wrap">
+  <section class="panel controls" id="controls">
+    <div class="row">
+      <div class="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+        <input id="search" type="search" autocomplete="off" data-i18n-ph="searchPh" placeholder="Search occupation, code, task…">
+      </div>
+      <div class="seg" role="group">
+        <button type="button" data-view="occ" aria-pressed="true" data-i18n="viewOcc">Occupations</button>
+        <button type="button" data-view="g2" aria-pressed="false" data-i18n="viewG2">Groups (2-digit)</button>
+        <button type="button" data-view="g4" aria-pressed="false" data-i18n="viewG4">Groups (4-digit)</button>
+      </div>
+      <label class="field"><span data-i18n="sortBy">Sort by</span>
+        <select id="sort">
+          <option value="exposure-desc" data-i18n="sortExpDesc">Exposure: high to low</option>
+          <option value="exposure-asc" data-i18n="sortExpAsc">Exposure: low to high</option>
+          <option value="maxpen-desc" data-i18n="sortMaxPen">Max task penetration: high to low</option>
+          <option value="tasks-desc" data-i18n="sortTasks">Number of AI-exposed tasks</option>
+          <option value="title-asc" data-i18n="sortTitle">Title A→Z</option>
+          <option value="code-asc" data-i18n="sortCode">SOC code</option>
+        </select>
+      </label>
+    </div>
+    <div class="row">
+      <label class="field"><span data-i18n="exposureRange">Exposure range</span>
+        <span class="range">
+          <input id="emin" type="range" min="0" max="0.75" step="0.01" value="0">
+          <input id="emax" type="range" min="0" max="0.75" step="0.01" value="0.75">
+          <output id="erange">0% – 75%</output>
+        </span>
+      </label>
+      <div class="presets" id="presets"></div>
+      <label class="check"><input id="onlyTasks" type="checkbox"><span data-i18n="onlyTasks">Only occupations with AI-exposed tasks</span></label>
+      <button type="button" class="xbtn" id="reset" data-i18n-title="resetTip">↺</button>
+    </div>
+    <div class="facets">
+      <div class="facet">
+        <h3 data-i18n="facetZones">Job zone (O*NET preparation level)</h3>
+        <div class="chips" id="zoneChips"></div>
+      </div>
+      <div class="facet">
+        <h3><span data-i18n="facetTags">Work profile tags</span> <span class="tag" id="tagMode" role="button" tabindex="0"></span></h3>
+        <div class="chips" id="tagChips"></div>
+      </div>
+      <details class="facet" id="clusterBox">
+        <summary class="h"><span data-i18n="facetClusters">Career clusters (My Next Move, 2024)</span></summary>
+        <div class="chips" id="clusterChips"></div>
+      </details>
+    </div>
+  </section>
+
+  <main>
+    <div class="summary" id="summary"></div>
+    <div class="hist" id="hist" aria-hidden="true"></div>
+    <div class="hist-legend" id="histLegend"></div>
+    <div class="list" id="list"></div>
+    <button type="button" class="more" id="more" hidden></button>
+    <footer id="foot"></footer>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle" tabindex="-1">
+  <header>
+    <div>
+      <h2 id="dTitle"></h2>
+      <div class="alt" id="dAlt"></div>
+      <div class="code" id="dCode"></div>
+    </div>
+    <button type="button" class="xbtn" id="dClose" aria-label="Close">×</button>
+  </header>
+  <div class="body" id="dBody"></div>
+</aside>
+
+<script id="dataset" type="application/json">__DATASET__</script>
+<script>
+(function () {
+'use strict';
+
+var DATA = JSON.parse(document.getElementById('dataset').textContent);
+var META = DATA.meta;
+var CODES = Object.keys(DATA.occs).sort();
+var SIGNALS = DATA.signals;
+var SIGNAL_IDS = SIGNALS.map(function (s) { return s.id; });
+var SLIDER_MAX = 0.75;
+var PAGE = 120;
+
+var I18N = {
+  en: {
+    appTitle: 'AI exposure across occupations',
+    appSub: "Anthropic's observed AI exposure (756 US occupations) joined with O*NET tasks, job zones, work activities, work context and career clusters.",
+    searchPh: 'Search occupation, code, task…',
+    viewOcc: 'Occupations', viewG2: 'Groups (2-digit)', viewG4: 'Groups (4-digit)',
+    sortBy: 'Sort by',
+    sortExpDesc: 'Exposure: high to low', sortExpAsc: 'Exposure: low to high',
+    sortMaxPen: 'Max task penetration', sortTasks: 'AI-exposed tasks count',
+    sortTitle: 'Title A→Z', sortCode: 'SOC code',
+    exposureRange: 'Exposure range',
+    onlyTasks: 'Only occupations with AI-exposed tasks',
+    resetTip: 'Reset filters',
+    facetZones: 'Job zone (O*NET preparation level)',
+    facetTags: 'Work profile tags',
+    facetClusters: 'Career clusters (My Next Move, 2024)',
+    tagAny: 'match any', tagAll: 'match all',
+    presetAll: 'all', preset10: '≥10%', preset20: '≥20%', preset30: '≥30%', preset40: '≥40%',
+    foundOcc: '{n} occupations', foundGroup: '{n} groups',
+    statMean: 'mean', statMedian: 'median', statMax: 'max',
+    groupPicked: 'group {name} — show all',
+    zone: 'Zone {n}',
+    tagModeTip: 'Switch between "any" (OR) and "all" (AND) for tags',
+    rowTasks: '{k} / {n} AI-exposed tasks',
+    rowNoTasks: 'no AI-exposed tasks ({n} total)',
+    rowXref: 'via crosswalk',
+    more: 'Show more ({n} left)',
+    empty: 'Nothing matches these filters.',
+    emptyReset: 'Reset filters',
+    dExposure: 'Observed AI exposure',
+    dZone: 'Job zone',
+    dClusters: 'Career clusters',
+    dTasksAll: 'Tasks in O*NET',
+    dTasksAi: 'AI-exposed tasks',
+    dMaxPen: 'Max penetration',
+    dMeanPen: 'Mean penetration',
+    dProfile: 'Work profile — percentile among 744 occupations',
+    dProfileNote: 'A tag switches on in the top 30% of its score (threshold = 70th percentile).',
+    dActivities: 'Top work activities — importance, 1 to 5',
+    dContext: 'Top work context — rating, 1 to 5',
+    dTaskList: 'AI-exposed tasks, sorted by penetration',
+    dNoTasks: "No AI-exposed tasks: none of this occupation's {n} tasks has a positive penetration value.",
+    dDirectNote: 'Task statements come straight from the O*NET-SOC 2010 records of this occupation.',
+    dXrefNote: 'This occupation only exists in the 2019 SOC taxonomy, so its tasks come from the predecessor occupation through the official O*NET-SOC 2010 → 2019 crosswalk.',
+    dCrossTag: 'crosswalk',
+    dPenNote: "Penetration is the share of a task's details where AI gives a measurable speedup or quality gain. Tasks with penetration 0 (AI barely affects them) are hidden, so visible values span 0.50–1.00.",
+    dNoOnet: 'O*NET 30.2 has no Work Activities / Work Context data for this occupation, so no tags or element profile are available.',
+    dLink: 'Open on O*NET OnLine ↗',
+    dTop30: 'top 30%',
+    dPctl: 'p{p}',
+    footTitle: 'About the data',
+    foot: 'Built {date} from job_exposure.csv, task_matches.csv and task_penetration.csv (Anthropic Economic Index), O*NET database 30.2 (Job Zones, Work Activities, Work Context), the O*NET-SOC 2010→2019 crosswalk, the 2019 SOC structure and My Next Move career clusters. Task-level detail hides tasks with penetration 0. {n} occupations, {t} task statements.'
+  },
+  ru: {
+    appTitle: 'Воздействие ИИ на профессии',
+    appSub: 'Наблюдаемое воздействие ИИ (Anthropic Economic Index) для 756 профессий США в связке с задачами O*NET, зонами подготовки, рабочими активностями, условиями работы и карьерными кластерами.',
+    searchPh: 'Поиск профессии, кода, задачи…',
+    viewOcc: 'Профессии', viewG2: 'Группы (2 знака)', viewG4: 'Группы (4 знака)',
+    sortBy: 'Сортировка',
+    sortExpDesc: 'Воздействие: по убыванию', sortExpAsc: 'Воздействие: по возрастанию',
+    sortMaxPen: 'Макс. проникновение задачи', sortTasks: 'Число задач с ИИ',
+    sortTitle: 'Название А→Я', sortCode: 'Код SOC',
+    exposureRange: 'Диапазон воздействия',
+    onlyTasks: 'Только профессии с задачами, затронутыми ИИ',
+    resetTip: 'Сбросить фильтры',
+    facetZones: 'Зона подготовки (Job Zone, O*NET)',
+    facetTags: 'Профиль работы (теги)',
+    facetClusters: 'Карьерные кластеры (My Next Move, 2024)',
+    tagAny: 'любой', tagAll: 'все',
+    presetAll: 'все', preset10: '≥10%', preset20: '≥20%', preset30: '≥30%', preset40: '≥40%',
+    foundOcc: 'профессий: {n}', foundGroup: 'групп: {n}',
+    statMean: 'среднее', statMedian: 'медиана', statMax: 'максимум',
+    groupPicked: 'группа {name} — показать все',
+    zone: 'Зона {n}',
+    tagModeTip: 'Переключить логику тегов: «любой» (ИЛИ) или «все» (И)',
+    rowTasks: 'задач с ИИ: {k} из {n}',
+    rowNoTasks: 'задач с ИИ нет (всего {n})',
+    rowXref: 'через кроссворк',
+    more: 'Показать ещё ({n})',
+    empty: 'Под эти фильтры ничего не подходит.',
+    emptyReset: 'Сбросить фильтры',
+    dExposure: 'Наблюдаемое воздействие ИИ',
+    dZone: 'Зона подготовки',
+    dClusters: 'Карьерные кластеры',
+    dTasksAll: 'Задач в O*NET',
+    dTasksAi: 'Задач, затронутых ИИ',
+    dMaxPen: 'Макс. проникновение',
+    dMeanPen: 'Среднее проникновение',
+    dProfile: 'Профиль работы — перцентиль среди 744 профессий',
+    dProfileNote: 'Тег включается при попадании в топ-30% по показателю (порог — 70-й перцентиль).',
+    dActivities: 'Главные рабочие активности — важность, 1–5',
+    dContext: 'Главные условия работы — оценка, 1–5',
+    dTaskList: 'Задачи, затронутые ИИ (по убыванию проникновения)',
+    dNoTasks: 'Задач, затронутых ИИ, нет: ни одна из {n} задач профессии не имеет положительного проникновения.',
+    dDirectNote: 'Формулировки задач взяты напрямую из записей O*NET-SOC 2010 для этой профессии.',
+    dXrefNote: 'Профессия появилась только в таксономии SOC-2019, поэтому задачи взяты у профессии-предшественника по официальной таблице соответствия O*NET-SOC 2010 → 2019.',
+    dCrossTag: 'кроссворк',
+    dPenNote: 'Проникновение — доля деталей задачи, в которых ИИ даёт заметное ускорение или прирост качества. Задачи с нулевым проникновением скрыты, поэтому видимые значения лежат в диапазоне 0,50–1,00.',
+    dNoOnet: 'В базе O*NET 30.2 нет данных о рабочих активностях и условиях работы этой профессии, поэтому теги и профиль недоступны.',
+    dLink: 'Открыть на O*NET OnLine ↗',
+    dTop30: 'топ-30%',
+    dPctl: 'p{p}',
+    footTitle: 'О данных',
+    foot: 'Собрано {date} из job_exposure.csv, task_matches.csv и task_penetration.csv (Anthropic Economic Index), базы O*NET 30.2 (Job Zones, Work Activities, Work Context), таблицы соответствия O*NET-SOC 2010→2019, структуры SOC-2019 и карьерных кластеров My Next Move. В детализации скрыты задачи с нулевым проникновением. Профессий: {n}, формулировок задач: {t}.'
+  }
+};
+
+var L = 'en';
+function t(key) { return (I18N[L] && I18N[L][key]) || I18N.en[key] || key; }
+function fill(template, values) {
+  return template.replace(/\{(\w+)\}/g, function (m, k) { return values[k] != null ? values[k] : m; });
+}
+function esc(value) {
+  return String(value).replace(/[&<>"]/g, function (ch) {
+    return ch === '&' ? '&amp;' : ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : '&quot;';
+  });
+}
+function pct(v) { return (v * 100).toFixed(1) + '%'; }
+
+var ROWS = CODES.map(function (code) {
+  var o = DATA.occs[code];
+  return { code: code, o: o, g: o.g, c: o.c, z: o.z, e: o.e, k: o.k, n: o.n, mp: o.mp,
+           nameEn: o.t.toLowerCase(), nameRu: (o.tr || '').toLowerCase() };
+});
+var EMPTY = { q: '', emin: 0, emax: SLIDER_MAX, zones: [], clusters: [], tags: [],
+              tagAll: false, only: false, sort: 'exposure-desc', view: 'occ', group: null };
+var state = JSON.parse(JSON.stringify(EMPTY));
+var shown = PAGE;
+var taskHay = null;
+
+function el(id) { return document.getElementById(id); }
+function rowName(row) { return L === 'ru' ? (row.o.tr || row.o.t) : row.o.t; }
+function altName(row) { return L === 'ru' ? row.o.t : (row.o.tr || row.o.t); }
+function signalById(id) { for (var i = 0; i < SIGNALS.length; i++) if (SIGNALS[i].id === id) return SIGNALS[i]; return null; }
+function signalName(id) { var s = signalById(id); return s ? (L === 'ru' ? s.ru : s.en) : id; }
+function signalDesc(id) { var s = signalById(id); return s ? (L === 'ru' ? s.desc_ru : s.desc_en) : ''; }
+function zoneInfo(n) { for (var i = 0; i < DATA.zones.length; i++) if (DATA.zones[i].id === n) return DATA.zones[i]; return null; }
+function zoneName(n) { var z = zoneInfo(n); return z ? (L === 'ru' ? z.ru : z.en) : fill(t('zone'), { n: n }); }
+
+function taskString(code) {
+  if (!taskHay) {
+    taskHay = {};
+    CODES.forEach(function (c) {
+      var refs = DATA.tasks[c] || [];
+      var parts = refs.map(function (r) {
+        var pair = DATA.texts[r[0]];
+        return (pair[0] + ' ' + (pair[1] || '')).toLowerCase();
+      });
+      taskHay[c] = parts.join(' ');
+    });
+  }
+  return taskHay[code] || '';
+}
+
+function matches(row, skip) {
+  if (row.e < state.emin - 1e-9 || row.e > state.emax + 1e-9) return false;
+  if (skip !== 'zones' && state.zones.length && state.zones.indexOf(row.z) < 0) return false;
+  if (skip !== 'clusters' && state.clusters.length &&
+      !row.c.some(function (c) { return state.clusters.indexOf(c) >= 0; })) return false;
+  if (skip !== 'tags' && state.tags.length) {
+    var has = function (id) { return row.g.indexOf(id) >= 0; };
+    var ok = state.tagAll ? state.tags.every(has) : state.tags.some(has);
+    if (!ok) return false;
+  }
+  if (state.only && row.k === 0) return false;
+  if (state.group && row.code.slice(0, state.group.level) !== state.group.key) return false;
+  if (state.q) {
+    var q = state.q.toLowerCase();
+    if ((row.nameEn + ' ' + row.nameRu + ' ' + row.code).indexOf(q) < 0 &&
+        taskString(row.code).indexOf(q) < 0) return false;
+  }
+  return true;
+}
+
+function filtered(skip) {
+  return ROWS.filter(function (row) { return matches(row, skip); });
+}
+
+function sortRows(rows) {
+  var by = state.sort;
+  rows.sort(function (a, b) {
+    if (by === 'exposure-asc') return a.e - b.e || a.code.localeCompare(b.code);
+    if (by === 'maxpen-desc') return b.mp - a.mp || b.e - a.e;
+    if (by === 'tasks-desc') return b.k - a.k || b.e - a.e;
+    if (by === 'title-asc') return rowName(a).localeCompare(rowName(b), L);
+    if (by === 'code-asc') return a.code.localeCompare(b.code);
+    return b.e - a.e || a.code.localeCompare(b.code);
+  });
+  return rows;
+}
+
+function stats(values) {
+  if (!values.length) return { n: 0, mean: 0, median: 0, max: 0 };
+  var sorted = values.slice().sort(function (a, b) { return a - b; });
+  var sum = sorted.reduce(function (acc, v) { return acc + v; }, 0);
+  var mid = Math.floor(sorted.length / 2);
+  return {
+    n: sorted.length,
+    mean: sum / sorted.length,
+    median: sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2,
+    max: sorted[sorted.length - 1]
+  };
+}
+function chip(facet, value, label, count, extra) {
+  var on = state[facet].indexOf(value) >= 0;
+  return '<button type="button" class="chip" data-facet="' + facet + '" data-value="' + value +
+    '" aria-pressed="' + (on ? 'true' : 'false') + '"' + (extra || '') + '>' + label +
+    '<b>' + count + '</b></button>';
+}
+
+function renderChips() {
+  var zoneCount = {};
+  filtered('zones').forEach(function (r) { zoneCount[r.z] = (zoneCount[r.z] || 0) + 1; });
+  el('zoneChips').innerHTML = DATA.zones.filter(function (z) { return z.count > 0; }).map(function (z) {
+    return chip('zones', z.id, esc(zoneName(z.id)), zoneCount[z.id] || 0,
+      ' title="' + esc(L === 'ru' ? z.desc_ru : z.desc_en) + '"');
+  }).join('');
+
+  var tagCount = {};
+  filtered('tags').forEach(function (r) {
+    r.g.forEach(function (id) { tagCount[id] = (tagCount[id] || 0) + 1; });
+  });
+  el('tagChips').innerHTML = SIGNALS.map(function (s) {
+    return chip('tags', s.id, esc(L === 'ru' ? s.ru : s.en), tagCount[s.id] || 0,
+      ' title="' + esc(L === 'ru' ? s.desc_ru : s.desc_en) + '"');
+  }).join('');
+  var mode = el('tagMode');
+  mode.textContent = t(state.tagAll ? 'tagAll' : 'tagAny');
+  mode.title = t('tagModeTip');
+
+  var clusterCount = {};
+  filtered('clusters').forEach(function (r) {
+    r.c.forEach(function (i) { clusterCount[i] = (clusterCount[i] || 0) + 1; });
+  });
+  el('clusterChips').innerHTML = DATA.clusters.map(function (c, i) {
+    return chip('clusters', i, esc(L === 'ru' ? c.ru : c.en), clusterCount[i] || 0);
+  }).join('');
+  if (state.clusters.length) el('clusterBox').open = true;
+}
+
+function renderSummary(rows) {
+  var s = stats(rows.map(function (r) { return r.e; }));
+  var html = '<span>' + fill(t('foundOcc'), { n: '<b>' + s.n + '</b>' }) + '</span>';
+  if (s.n) {
+    html += '<span>' + esc(t('statMean')) + ' <b>' + pct(s.mean) + '</b></span>' +
+            '<span>' + esc(t('statMedian')) + ' <b>' + pct(s.median) + '</b></span>' +
+            '<span>' + esc(t('statMax')) + ' <b>' + pct(s.max) + '</b></span>';
+  }
+  if (state.group) {
+    var info = (DATA.groups[state.group.level] || {})[state.group.key] || [state.group.key, ''];
+    var name = (L === 'ru' && info[1]) ? info[1] : info[0];
+    html += '<button type="button" class="chip" id="clearGroup" title="' + esc(t('resetTip')) + '">' +
+      esc(state.group.key + ' · ' + name) + ' ✕</button>';
+  }
+  el('summary').innerHTML = html;
+}
+
+function renderHist(rows) {
+  var buckets = [];
+  for (var i = 0; i < 15; i++) buckets.push(0);
+  rows.forEach(function (r) { buckets[Math.min(14, Math.floor(r.e / 0.05))] += 1; });
+  var peak = Math.max.apply(null, buckets) || 1;
+  el('hist').innerHTML = buckets.map(function (count, i) {
+    var height = Math.max(2, Math.round(count / peak * 100));
+    return '<i style="height:' + height + '%" title="' + (i * 5) + '%–' + (i * 5 + 5) + '%: ' +
+      count + '"></i>';
+  }).join('');
+  el('histLegend').textContent = t('histLegend');
+}
+
+function renderFooter() {
+  el('foot').innerHTML = '<strong>' + esc(t('footTitle')) + '</strong><br>' +
+    esc(fill(t('foot'), { date: META.built, n: META.occupations, t: META.task_texts })) +
+    (META.dropped_legacy_codes
+      ? '<br>' + esc(fill(t('footDropped'), { c: META.dropped_legacy_codes, r: META.dropped_legacy_rows }))
+      : '') +
+    (META.occupations_without_onet && META.occupations_without_onet.length
+      ? '<br>' + esc(fill(t('footNoOnet'), { n: META.occupations_without_onet.length,
+          list: META.occupations_without_onet.join(', ') }))
+      : '');
+}
+function occRow(row) {
+  var o = row.o;
+  var sub = '';
+  if (o.z) sub += '<span class="tag">' + esc(zoneName(o.z)) + '</span>';
+  o.g.forEach(function (id) { sub += '<span class="tag on">' + esc(signalName(id)) + '</span>'; });
+  if (o.s) sub += '<span class="tag">' + esc(t('rowXref')) + '</span>';
+  if (o.k && o.mp >= 0.9) sub += '<span class="tag warm">' + esc(pct(o.mp)) + '</span>';
+  return '<button type="button" class="item' + (state.open === row.code ? ' active' : '') +
+    '" data-code="' + row.code + '">' +
+    '<span class="item-main">' +
+      '<span class="item-title">' + esc(rowName(row)) + '</span>' +
+      '<span class="item-code">' + row.code + '</span>' +
+      '<span class="item-sub">' + sub + '</span>' +
+    '</span>' +
+    '<span class="exp">' +
+      '<span class="bar"><i style="width:' + Math.min(100, row.e / 0.75 * 100).toFixed(1) + '%"></i></span>' +
+      '<span class="n">' + pct(row.e) + '</span>' +
+    '</span>' +
+    '<span class="item-meta"><b>' + o.k + '</b>' + esc(t('occShort')) + '</span>' +
+  '</button>';
+}
+
+function statSpans(s) {
+  if (!s.n) return '';
+  return '<span>' + esc(t('statMean')) + ' <b>' + pct(s.mean) + '</b></span>' +
+         '<span>' + esc(t('statMedian')) + ' <b>' + pct(s.median) + '</b></span>' +
+         '<span>' + esc(t('statMax')) + ' <b>' + pct(s.max) + '</b></span>';
+}
+
+function groupRows(rows) {
+  var level = state.view === 'g2' ? 2 : 4;
+  var names = DATA.groups[String(level)] || {};
+  var map = {};
+  rows.forEach(function (row) {
+    var key = row.code.slice(0, level);
+    (map[key] = map[key] || []).push(row);
+  });
+  var out = Object.keys(map).map(function (key) {
+    var list = map[key];
+    var info = names[key] || [key, ''];
+    return {
+      key: key, level: level,
+      name: (L === 'ru' && info[1]) ? info[1] : info[0],
+      s: stats(list.map(function (r) { return r.e; })),
+      top: list.slice().sort(function (a, b) { return b.e - a.e; }).slice(0, 3).map(rowName)
+    };
+  });
+  var by = state.sort;
+  out.sort(function (a, b) {
+    if (by === 'exposure-asc') return a.s.mean - b.s.mean || a.key.localeCompare(b.key);
+    if (by === 'title-asc') return a.name.localeCompare(b.name, L);
+    if (by === 'code-asc') return a.key.localeCompare(b.key);
+    return b.s.mean - a.s.mean || a.key.localeCompare(b.key);
+  });
+  return out;
+}
+
+function groupRow(g) {
+  return '<button type="button" class="item" data-group="' + g.key + '" data-level="' + g.level + '">' +
+    '<span class="item-main">' +
+      '<span class="item-title">' + esc(g.name) + '</span>' +
+      '<span class="item-code">' + g.key + '</span>' +
+      '<span class="item-sub">' + esc(g.top.join(' · ')) + '</span>' +
+    '</span>' +
+    '<span class="exp">' +
+      '<span class="bar"><i style="width:' + Math.min(100, g.s.mean / 0.75 * 100).toFixed(1) + '%"></i></span>' +
+      '<span class="n">' + esc(t('statMean')) + ' ' + pct(g.s.mean) + ' · ' + esc(t('statMax')) + ' ' + pct(g.s.max) + '</span>' +
+    '</span>' +
+    '<span class="item-meta"><b>' + g.s.n + '</b>' + esc(t('occUnit')) + '</span>' +
+  '</button>';
+}
+
+function emptyBlock() {
+  return '<div class="empty">' + esc(t('empty')) + ' <button type="button" class="chip" data-reset="1">' +
+    esc(t('emptyReset')) + '</button></div>';
+}
+
+function render() {
+  var rows = filtered(null);
+  var s = stats(rows.map(function (r) { return r.e; }));
+  var more = el('more');
+
+  if (state.view === 'occ') {
+    var sorted = sortRows(rows);
+    renderSummary(sorted);
+    renderHist(sorted);
+    var visible = sorted.slice(0, shown);
+    el('list').innerHTML = sorted.length ? visible.map(occRow).join('') : emptyBlock();
+    more.hidden = sorted.length <= visible.length;
+    more.textContent = more.hidden ? '' : fill(t('more'), { n: sorted.length - visible.length });
+  } else {
+    var groups = groupRows(rows);
+    var html = '<span>' + fill(t('foundGroup'), { n: '<b>' + groups.length + '</b>' }) + '</span>' + statSpans(s);
+    if (state.group) {
+      var info = (DATA.groups[state.group.level] || {})[state.group.key] || [state.group.key, ''];
+      html += '<button type="button" class="chip" data-clear-group="1">' +
+        esc(state.group.key + ' · ' + ((L === 'ru' && info[1]) ? info[1] : info[0])) + ' ✕</button>';
+    }
+    el('summary').innerHTML = html;
+    renderHist(rows);
+    el('list').innerHTML = groups.length ? groups.map(groupRow).join('') : emptyBlock();
+    more.hidden = true;
+  }
+  renderChips();
+  renderFooter();
+  saveHash();
+}
+var BY_CODE = {};
+ROWS.forEach(function (row) { BY_CODE[row.code] = row; });
+
+function kpi(value, label) {
+  return '<div class="kpi"><div class="n">' + esc(value) + '</div><div class="l">' + esc(label) + '</div></div>';
+}
+
+function elementMeters(list, pool) {
+  return list.map(function (item) {
+    var info = pool[item[0]];
+    if (!info) return '';
+    return '<div class="meter"><span>' + esc(L === 'ru' ? info[2] : info[1]) +
+      '<span class="bar blue" style="margin-top:4px"><i style="width:' +
+      Math.round(item[1] / 5 * 100) + '%"></i></span></span>' +
+      '<span class="val">' + item[1].toFixed(2) + '</span></div>';
+  }).join('');
+}
+
+function detailHtml(row) {
+  var o = row.o;
+  var parts = [];
+
+  parts.push('<div class="block"><div class="kpis">' +
+    kpi(pct(o.e), t('dExposure')) +
+    kpi(o.z ? zoneName(o.z) : '—', t('dZone')) +
+    kpi(String(o.n), t('dTasksAll')) +
+    kpi(String(o.k), t('dTasksAi')) +
+    kpi(o.k ? pct(o.mp) : '—', t('dMaxPen')) +
+    kpi(o.k ? pct(o.ap) : '—', t('dMeanPen')) +
+    '</div></div>');
+
+  if (o.c.length) {
+    parts.push('<div class="block"><h3>' + esc(t('dClusters')) + '</h3><div class="chips">' +
+      o.c.map(function (i) {
+        var c = DATA.clusters[i];
+        return '<span class="chip">' + esc(L === 'ru' ? c.ru : c.en) + '</span>';
+      }).join('') + '</div></div>');
+  }
+
+  if (o.q && o.q.length) {
+    var meters = SIGNALS.map(function (s, i) {
+      var score = o.q[i];
+      var on = o.g.indexOf(s.id) >= 0;
+      return '<div class="meter' + (on ? ' on' : '') + '"><span>' + esc(L === 'ru' ? s.ru : s.en) +
+        '<span class="bar blue" style="margin-top:4px"><i style="width:' + score + '%"></i></span></span>' +
+        '<span class="val">' + (on ? esc(t('dTop30')) + ' · ' : '') + 'p' + score + '</span></div>';
+    }).join('');
+    parts.push('<div class="block"><h3>' + esc(t('dProfile')) + '</h3>' + meters +
+      '<p class="note-line">' + esc(t('dProfileNote')) + '</p></div>');
+
+    if (o.w.length) {
+      parts.push('<div class="block"><h3>' + esc(t('dActivities')) + '</h3>' +
+        elementMeters(o.w, DATA.wa) + '</div>');
+    }
+    if (o.x.length) {
+      parts.push('<div class="block"><h3>' + esc(t('dContext')) + '</h3>' +
+        elementMeters(o.x, DATA.wc) + '</div>');
+    }
+  } else {
+    parts.push('<div class="block"><p class="note-line">' + esc(t('dNoOnet')) + '</p></div>');
+  }
+
+  var refs = DATA.tasks[row.code] || [];
+  if (refs.length) {
+    var body = refs.map(function (r) {
+      var pair = DATA.texts[r[0]] || ['', ''];
+      var text = (L === 'ru' && pair[1]) ? pair[1] : pair[0];
+      var note = r[2] ? '' : '<span class="note">' + esc(t('dCrossTag')) + '</span>';
+      return '<tr><td>' + esc(text) + note + '</td>' +
+        '<td class="pen"><span class="bar"><i style="width:' + Math.round(r[1] * 100) + '%"></i></span>' +
+        '<span class="note">' + pct(r[1]) + '</span></td></tr>';
+    }).join('');
+    parts.push('<div class="block"><h3>' + esc(t('dTaskList')) + ' · ' + refs.length + '</h3>' +
+      '<table class="tasks"><tbody>' + body + '</tbody></table>' +
+      '<p class="note-line">' + esc(o.s ? t('dXrefNote') : t('dDirectNote')) + ' ' + esc(t('dPenNote')) + '</p></div>');
+  } else {
+    parts.push('<div class="block"><h3>' + esc(t('dTaskList')) + '</h3>' +
+      '<p class="note-line">' + esc(fill(t('dNoTasks'), { n: o.n })) + '</p>' +
+      '<p class="note-line">' + esc(o.s ? t('dXrefNote') : t('dDirectNote')) + '</p></div>');
+  }
+  return parts.join('');
+}
+
+function openDetail(code) {
+  var row = BY_CODE[code];
+  if (!row) return;
+  state.open = code;
+  el('dTitle').textContent = rowName(row);
+  el('dAlt').textContent = altName(row) === rowName(row) ? '' : altName(row);
+  el('dCode').innerHTML = row.code + ' · <a target="_blank" rel="noopener" href="https://www.onetonline.org/link/summary/' +
+    row.code + '.00">' + esc(t('dLink')) + '</a>';
+  el('dBody').innerHTML = detailHtml(row);
+  el('dBody').scrollTop = 0;
+  el('drawer').classList.add('open');
+  el('scrim').classList.add('show');
+  document.body.style.overflow = 'hidden';
+  Array.prototype.forEach.call(document.querySelectorAll('.item.active'), function (node) {
+    node.classList.remove('active');
+  });
+  var target = document.querySelector('.item[data-code="' + code + '"]');
+  if (target) target.classList.add('active');
+  el('drawer').focus();
+}
+
+function closeDetail() {
+  if (!state.open) return;
+  state.open = null;
+  el('drawer').classList.remove('open');
+  el('scrim').classList.remove('show');
+  document.body.style.overflow = '';
+  Array.prototype.forEach.call(document.querySelectorAll('.item.active'), function (node) {
+    node.classList.remove('active');
+  });
+}
+function saveHash() {
+  var out = {};
+  Object.keys(EMPTY).forEach(function (key) {
+    if (key === 'open') return;
+    if (JSON.stringify(state[key]) !== JSON.stringify(EMPTY[key])) out[key] = state[key];
+  });
+  var hash = Object.keys(out).length ? '#' + encodeURIComponent(JSON.stringify(out)) : '';
+  try {
+    if (hash !== location.hash) {
+      history.replaceState(null, '', hash || location.pathname + location.search);
+    }
+  } catch (e) { /* file:// may forbid history updates */ }
+}
+
+function loadHash() {
+  try {
+    var raw = decodeURIComponent(location.hash.replace(/^#/, ''));
+    if (!raw) return;
+    var data = JSON.parse(raw);
+    ['zones', 'clusters', 'tags'].forEach(function (key) {
+      if (Array.isArray(data[key])) state[key] = data[key];
+    });
+    if (typeof data.q === 'string') state.q = data.q;
+    if (typeof data.emin === 'number') state.emin = Math.min(SLIDER_MAX, Math.max(0, data.emin));
+    if (typeof data.emax === 'number') state.emax = Math.min(SLIDER_MAX, Math.max(0, data.emax));
+    if (typeof data.tagAll === 'boolean') state.tagAll = data.tagAll;
+    if (typeof data.only === 'boolean') state.only = data.only;
+    if (typeof data.sort === 'string') state.sort = data.sort;
+    if (['occ', 'g2', 'g4'].indexOf(data.view) >= 0) state.view = data.view;
+    if (data.group && typeof data.group.key === 'string') state.group = data.group;
+  } catch (e) { /* ignore malformed hashes */ }
+}
+
+function syncControls() {
+  el('emin').value = state.emin;
+  el('emax').value = state.emax;
+  el('erange').textContent = Math.round(state.emin * 100) + '% – ' + Math.round(state.emax * 100) + '%';
+  el('onlyTasks').checked = !!state.only;
+  el('sort').value = state.sort;
+  el('search').value = state.q || '';
+  Array.prototype.forEach.call(document.querySelectorAll('[data-view]'), function (node) {
+    node.setAttribute('aria-pressed', String(node.getAttribute('data-view') === state.view));
+  });
+}
+
+function renderPresets() {
+  var items = [['0', 'presetAll'], ['0.1', 'preset10'], ['0.2', 'preset20'], ['0.3', 'preset30'], ['0.4', 'preset40']];
+  el('presets').innerHTML = items.map(function (item) {
+    return '<button type="button" data-min="' + item[0] + '">' + esc(t(item[1])) + '</button>';
+  }).join('');
+}
+
+function applyLang() {
+  document.documentElement.lang = L;
+  document.title = t('appTitle');
+  Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (node) {
+    node.textContent = t(node.getAttribute('data-i18n'));
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-i18n-ph]'), function (node) {
+    node.setAttribute('placeholder', t(node.getAttribute('data-i18n-ph')));
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-i18n-title]'), function (node) {
+    node.setAttribute('title', t(node.getAttribute('data-i18n-title')));
+  });
+  el('langEn').setAttribute('aria-pressed', String(L === 'en'));
+  el('langRu').setAttribute('aria-pressed', String(L === 'ru'));
+  el('dClose').setAttribute('aria-label', L === 'ru' ? 'Закрыть' : 'Close');
+  renderPresets();
+}
+
+function update(resetPage) {
+  if (resetPage !== false) shown = PAGE;
+  syncControls();
+  render();
+}
+
+function resetAll() {
+  state = JSON.parse(JSON.stringify(EMPTY));
+  shown = PAGE;
+  closeDetail();
+  update();
+}
+
+function drillInto(key, level) {
+  state.group = { key: key, level: level };
+  state.view = 'occ';
+  update();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function bind() {
+  el('langEn').addEventListener('click', function () { L = 'en'; storeLang(); applyLang(); render(); });
+  el('langRu').addEventListener('click', function () { L = 'ru'; storeLang(); applyLang(); render(); });
+
+  var timer = null;
+  el('search').addEventListener('input', function (event) {
+    state.q = event.target.value.trim();
+    clearTimeout(timer);
+    timer = setTimeout(function () { update(); }, 130);
+  });
+  el('emin').addEventListener('input', function (event) {
+    state.emin = Math.min(parseFloat(event.target.value), state.emax);
+    update();
+  });
+  el('emax').addEventListener('input', function (event) {
+    state.emax = Math.max(parseFloat(event.target.value), state.emin);
+    update();
+  });
+  el('onlyTasks').addEventListener('change', function (event) {
+    state.only = event.target.checked;
+    update();
+  });
+  el('sort').addEventListener('change', function (event) {
+    state.sort = event.target.value;
+    update();
+  });
+  el('reset').addEventListener('click', resetAll);
+
+  el('presets').addEventListener('click', function (event) {
+    var button = event.target.closest('[data-min]');
+    if (!button) return;
+    state.emin = parseFloat(button.getAttribute('data-min'));
+    state.emax = SLIDER_MAX;
+    update();
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-view]'), function (node) {
+    node.addEventListener('click', function () {
+      state.view = node.getAttribute('data-view');
+      update();
+    });
+  });
+
+  el('controls').addEventListener('click', function (event) {
+    var button = event.target.closest('[data-facet]');
+    if (button) {
+      var facet = button.getAttribute('data-facet');
+      var raw = button.getAttribute('data-value');
+      var value = (facet === 'tags') ? raw : parseInt(raw, 10);
+      var list = state[facet];
+      var at = list.indexOf(value);
+      if (at >= 0) list.splice(at, 1); else list.push(value);
+      update();
+      return;
+    }
+    if (event.target.closest('#tagMode')) {
+      state.tagAll = !state.tagAll;
+      update();
+    }
+  });
+  el('tagMode').addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      state.tagAll = !state.tagAll;
+      update();
+    }
+  });
+
+  el('list').addEventListener('click', function (event) {
+    if (event.target.closest('[data-reset]')) { resetAll(); return; }
+    var group = event.target.closest('[data-group]');
+    if (group) {
+      drillInto(group.getAttribute('data-group'), parseInt(group.getAttribute('data-level'), 10));
+      return;
+    }
+    var item = event.target.closest('[data-code]');
+    if (item) openDetail(item.getAttribute('data-code'));
+  });
+  el('summary').addEventListener('click', function (event) {
+    if (event.target.closest('#clearGroup') || event.target.closest('[data-clear-group]')) {
+      state.group = null;
+      update();
+    }
+  });
+  el('more').addEventListener('click', function () {
+    shown += PAGE;
+    render();
+  });
+
+  el('dClose').addEventListener('click', closeDetail);
+  el('scrim').addEventListener('click', closeDetail);
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') closeDetail();
+    if (event.key === '/' && document.activeElement !== el('search')) {
+      event.preventDefault();
+      el('search').focus();
+    }
+  });
+}
+
+function storeLang() {
+  try { localStorage.setItem('je.lang', L); } catch (e) { /* private mode */ }
+}
+function init() {
+  I18N.en.occShort = 'AI tasks';
+  I18N.ru.occShort = 'задач с ИИ';
+  I18N.en.occUnit = 'occupations';
+  I18N.ru.occUnit = 'профессий';
+  I18N.en.histLegend = 'Occupations per 5% exposure bucket, from 0% to 75%.';
+  I18N.ru.histLegend = 'Число профессий в интервалах по 5% воздействия, от 0% до 75%.';
+  I18N.en.footDropped = 'Legacy O*NET-SOC 2010 codes with no successor in the exposure file: {c} ({r} task rows ignored).';
+  I18N.ru.footDropped = 'Старых кодов O*NET-SOC 2010 без преемника в файле воздействия: {c} (проигнорировано {r} строк задач).';
+  I18N.en.footNoOnet = 'O*NET 30.2 has no Work Activities / Work Context data for {n} occupations: {list}.';
+  I18N.ru.footNoOnet = 'В O*NET 30.2 нет данных о рабочих активностях и условиях работы для {n} профессий: {list}.';
+
+  try {
+    var saved = localStorage.getItem('je.lang');
+    if (saved === 'ru' || saved === 'en') L = saved;
+  } catch (e) { /* private mode */ }
+  if (L !== 'ru' && L !== 'en') {
+    L = (navigator.language || 'en').toLowerCase().indexOf('ru') === 0 ? 'ru' : 'en';
+  }
+  loadHash();
+  applyLang();
+  syncControls();
+  render();
+  bind();
+}
+
+init();
+})();
+</script>
+</body>
+</html>

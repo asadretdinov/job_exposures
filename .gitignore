@@ -1,0 +1,6 @@
+# downloaded O*NET / My Next Move sources and the translation cache (~59 MB)
+src/cache/
+# intermediate dataset (index.html already contains it)
+src/out/
+__pycache__/
+*.pyc
